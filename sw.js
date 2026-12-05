@@ -1,7 +1,7 @@
 // Pitch Lab offline cache. Bump VERSION when you change any file.
-const VERSION = 'pitchlab-v6';
+const VERSION = 'pitchlab-v7';
 const CORE = [
-  './', 'index.html', 'game.js?v=6', 'coach.js?v=6', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
+  './', 'index.html', 'game.js?v=7', 'coach.js?v=7', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'mp/pose.js', 'mp/pose_solution_packed_assets_loader.js', 'mp/pose_solution_simd_wasm_bin.js', 'mp/pose_solution_wasm_bin.js',
   'mp/pose_web.binarypb.gz.txt', 'mp/pose_solution_packed_assets.data.gz.txt', 'mp/pose_landmark_lite.tflite.gz.txt',
   'mp/pose_solution_simd_wasm_bin.wasm.gz.txt'

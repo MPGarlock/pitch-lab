@@ -226,19 +226,19 @@
     const A = awayKey(G), H = homeKey(G), nm = k => esc(k === 'us' ? G.us : G.opp);
     const today = B ? `${B.h}-${B.ab}${B.bb ? ', ' + B.bb + ' BB' : ''}${B.k ? ', ' + B.k + ' K' : ''}` : 'first time up';
     const weDefend = def === 'us';
-    R.innerHTML = navBar() + `<div class="sb">
+    R.innerHTML = navBar() + `<div class="glive"><div class="g-sb"><div class="sb">
       <div class="sbt"><span>${nm(A)}</span><b>${S.R[A]}</b></div><div class="sbt"><span>${nm(H)}</span><b>${S.R[H]}</b></div>
       <div class="sbm"><b>${S.over ? 'FINAL' : (S.half ? '▼ ' : '▲ ') + S.inn}</b><div class="cnt"><div><span>B</span>${dots(S.b, 3, 'bl')}</div><div><span>S</span>${dots(S.s, 2, 'st')}</div><div><span>O</span>${dots(S.outs, 2, 'ou')}</div></div><small class="cnum">${S.b}-${S.s}, ${S.outs} out${S.outs === 1 ? '' : 's'}</small></div>${diamond(S)}</div>
-      <div class="ab"><div><small>AT BAT · ${nm(off)}</small><b>${esc(nameOf(G, bat))}</b><span>${today}</span></div><div><small>PITCHING · ${nm(def)}</small><b>${esc(S.pitcher[def])}</b><span>${P.pc} pitches · ${P.pc ? Math.round(P.st / P.pc * 100) : 0}% strikes</span></div></div>
-      ${S.over ? `<p class="final">Final: ${esc(G.us)} ${S.R.us}, ${esc(G.opp)} ${S.R.opp}</p>` : `
+      <div class="ab"><div><small>AT BAT · ${nm(off)}</small><b>${esc(nameOf(G, bat))}</b><span>${today}</span></div><div><small>PITCHING · ${nm(def)}</small><b>${esc(S.pitcher[def])}</b><span>${P.pc} pitches · ${P.pc ? Math.round(P.st / P.pc * 100) : 0}% strikes</span></div></div></div>
+      <div class="g-ctl">${S.over ? `<p class="final">Final: ${esc(G.us)} ${S.R.us}, ${esc(G.opp)} ${S.R.opp}</p>` : `
       ${weDefend ? callPanel() : ''}
       <div class="pbtn">
         <button data-p="B" class="b-ball">Ball</button><button data-p="CS" class="b-str">Strike<small>looking</small></button><button data-p="SS" class="b-str">Strike<small>swinging</small></button>
         <button data-p="F" class="b-foul">Foul</button><button data-p="IP" class="b-ip">In play</button><button data-p="HBP" class="b-hbp">Hit by pitch</button>
       </div>
-      <div class="row rbtn">${S.bases.some(Boolean) ? Object.entries(RUNEV).map(([k, l]) => `<button data-r="${k}">${l}</button>`).join('') : ''}</div>`}
-      <div class="row" style="margin-top:10px"><button id="gUndo" ${G.ev.length ? '' : 'disabled'}>↶ Undo</button>${S.over ? '' : `<button id="gPit">Change pitcher</button><button id="gEnd">End half</button><button id="gFin">End game</button>`}</div>
-      <ul class="glog">${S.log.slice(-4).reverse().map(l => `<li><b>${l.t}</b> ${esc(l.x)}</li>`).join('')}</ul><div id="gSheet"></div>`;
+      <div class="row rbtn">${S.bases.some(Boolean) ? Object.entries(RUNEV).map(([k, l]) => `<button data-r="${k}">${l}</button>`).join('') : ''}</div>`}<div id="gSheet"></div></div>
+      <div class="g-act row"><button id="gUndo" ${G.ev.length ? '' : 'disabled'}>↶ Undo</button>${S.over ? '' : `<button id="gPit">Change pitcher</button><button id="gEnd">End half</button><button id="gFin">End game</button>`}</div>
+      <ul class="glog g-log">${S.log.slice(matchMedia('(min-width:980px)').matches ? -10 : -4).reverse().map(l => `<li><b>${l.t}</b> ${esc(l.x)}</li>`).join('')}</ul></div>`;
     if (pend) renderSheet(S);
   }
   function renderSheet(S) {
