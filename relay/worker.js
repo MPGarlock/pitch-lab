@@ -84,6 +84,17 @@ export async function handle(req, env) {
       for (const k of await subsFor(env, team)) if (k.metadata && counts[k.metadata.role] != null) counts[k.metadata.role]++;
       return json(counts);
     }
+    if (req.method === 'GET' && p === '/data') {
+      const team = (url.searchParams.get('team') || '').toLowerCase(), key = url.searchParams.get('key') || '';
+      if (!teamOk(team) || !/^(lineup|game:[a-z0-9]{4,24})$/.test(key)) return json({ error: 'Bad request.' }, 400);
+      return json({ value: await env.PL.get(`data:${team}:${key}`, 'json') });
+    }
+    if (req.method === 'GET' && p === '/games') {
+      const team = (url.searchParams.get('team') || '').toLowerCase(); if (!teamOk(team)) return json({ error: 'Bad team code.' }, 400);
+      const keys = (await env.PL.list({ prefix: `data:${team}:game:` })).keys.slice(-100);
+      const games = (await Promise.all(keys.map(k => env.PL.get(k.name, 'json')))).filter(Boolean);
+      return json({ games });
+    }
     if (req.method !== 'POST') return json({ error: 'Not found' }, 404);
     const b = await req.json().catch(() => ({}));
     if (p === '/team') {
@@ -93,6 +104,16 @@ export async function handle(req, env) {
       const have = await env.PL.get('team:' + team), h = await sha(team + ':' + pin);
       if (!have) { await env.PL.put('team:' + team, h); return json({ ok: true, created: true }); }
       return have === h ? json({ ok: true, created: false }) : json({ error: 'That team code is taken, or the PIN is wrong.' }, 403);
+    }
+    if (p === '/data') {
+      const team = String(b.team || '').toLowerCase(), key = String(b.key || '');
+      if (!teamOk(team) || !(await env.PL.get('team:' + team))) return json({ error: 'Unknown team code — check with your coach.' }, 400);
+      if (!/^(lineup|game:[a-z0-9]{4,24})$/.test(key)) return json({ error: 'Bad key.' }, 400);
+      if (key === 'lineup') { const bad = await checkPin(env, team, String(b.pin || '')); if (bad) return json({ error: bad }, 403); }
+      const val = JSON.stringify(b.value ?? null); if (val.length > 400000) return json({ error: 'Too large.' }, 413);
+      const v = b.value || {}, meta = key === 'lineup' ? { updated: Date.now() } : { date: String(v.date || ''), opp: String(v.opp || '').slice(0, 40) };
+      await env.PL.put(`data:${team}:${key}`, val, { metadata: meta });
+      return json({ ok: true });
     }
     if (p === '/subscribe') {
       const team = String(b.team || '').toLowerCase(), role = String(b.role || ''), sub = b.sub || {};

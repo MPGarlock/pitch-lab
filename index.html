@@ -349,6 +349,15 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
 .cpad{display:grid;gap:4px;grid-template-areas:"a" "b" "c"}.cp-a{grid-area:a}.cp-b{grid-area:b}.cp-c{grid-area:c}
 @media(min-width:980px){.glive{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);grid-template-areas:"sb ctl" "act ctl" "log ctl";grid-template-rows:auto auto 1fr;column-gap:26px;align-items:start}.g-sb{position:sticky;top:10px}.pbtn button{min-height:88px;font-size:25px}.pbtn small{font-size:14px}.zwrap{grid-template-columns:minmax(0,300px) minmax(0,1fr)}.sbt b{font-size:52px}
 .cpad{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);grid-template-areas:"a b" "c b";grid-template-rows:auto 1fr;column-gap:28px;align-items:start}.cp-a{position:sticky;top:10px}.callout b{font-size:112px}.callout span{font-size:22px}.locg{max-width:460px}.locg button{min-height:76px;font-size:18px}.resg button{min-height:56px}}
+.tgrid{display:grid;gap:20px}@media(min-width:900px){.tgrid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.roster{display:grid;gap:6px;margin-top:8px}.rp{display:grid;grid-template-columns:52px minmax(0,1fr) 72px 52px 52px 40px;gap:4px;align-items:center}.rp input,.rp select{min-height:40px;padding:4px 6px;font-size:15px;width:100%}.rp button{min-height:40px;padding:4px;min-width:0}
+@media(max-width:420px){.rp{grid-template-columns:44px minmax(0,1fr) 64px 46px 40px}.rp select[data-f=throws]{display:none}}
+.lu{list-style:none;padding:0;margin:8px 0}.lu li{display:grid;grid-template-columns:30px minmax(0,1fr) 78px 40px 40px 40px;gap:4px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}.lu select{min-height:38px;padding:2px 4px}.lu button{min-height:38px;padding:2px;min-width:0}.lun{font:800 20px "Saira Condensed",sans-serif;color:var(--clay2)}
+.ptypes.wrap{flex-wrap:wrap;overflow:visible}
+.sharebar{position:sticky;top:0;z-index:20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#2a1838;color:#fff;padding:10px max(4vw,14px)}.sharebar span{flex:1 1 220px}.sharebar button{min-height:40px}
+.okline{color:var(--ok);font-weight:700;margin:0}
+.sortb{min-height:30px;padding:2px 6px;border:0;background:none;font:700 13px Barlow,sans-serif;color:var(--mut)}.sortb.on{color:var(--clay2);background:none;box-shadow:none}
+.stt td,.stt th{padding:6px 6px}
 .warn{color:var(--red);font-weight:700}.warn button{min-height:36px;margin-left:6px}
 .grp{font:800 15px "Saira Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--clay2);margin:12px 0 4px}
 .callp{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:8px 12px;margin-bottom:10px}
@@ -371,7 +380,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
 <h2>Coach</h2>
 <div id="coachRoot"></div>
 </section>
-<p class="mut" style="text-align:center;padding:8px 0 24px">Pitch Lab · version Dec 4 · 7 (iPad layout)</p>
+<p class="mut" style="text-align:center;padding:8px 0 24px">Pitch Lab · version Dec 4 · 8 (team & lineup)</p>
 </main>
 
 <script>
@@ -817,6 +826,7 @@ window.PitchLabAddPitches=arr=>{const ids=new Set(log.filter(p=>p.game).map(p=>p
 paintSetup();paintMarks();paintAngles();drawMotion();
 }
 </script>
-<script src="game.js?v=7"></script>
-<script src="coach.js?v=7"></script>
+<script src="game.js?v=8"></script>
+<script src="coach.js?v=8"></script>
+<script src="team.js?v=8"></script>
 </body></html>

@@ -63,10 +63,11 @@
   const root = () => $('#coachRoot');
   function render() {
     const R = root(); if (!R) return;
-    const tabs = `<div class="gnav">${[['pad', 'Call pad'], ['sheet', 'Call sheet'], ['cards', 'Wristbands'], ['watch', 'Watches'], ['rx', 'Receive calls']].map(([k, l]) => `<button data-cv="${k}" class="${view === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    const tabs = `<div class="gnav">${[['pad', 'Call pad'], ['team', 'Team & lineup'], ['stats', 'Team stats'], ['sheet', 'Call sheet'], ['cards', 'Wristbands'], ['watch', 'Watches'], ['rx', 'Receive calls']].map(([k, l]) => `<button data-cv="${k}" class="${view === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     if (view === 'pad') R.innerHTML = tabs + pad();
     else if (view === 'sheet') R.innerHTML = tabs + sheet();
     else if (view === 'cards') R.innerHTML = tabs + cards();
+    else if (view === 'team' || view === 'stats') { R.innerHTML = tabs + '<div id="teamRoot"></div>'; window.PitchLabTeam && window.PitchLabTeam.render(view) }
     else if (view === 'watch') { R.innerHTML = tabs + watch(); status() }
     else R.innerHTML = tabs + rx();
   }
@@ -145,7 +146,7 @@
     if (t.id === 'cRegen') { if (t.classList.contains('armed')) { makeCards(); render(); $('#cMsg').textContent = 'New cards made — reprint before the next game.' } else { t.classList.add('armed'); t.textContent = 'Tap again: old cards stop matching'; setTimeout(render, 3500) } return }
     if (t.id === 'cPrint') { document.body.dataset.print = 'wb'; try { window.print() } catch (err) { $('#cMsg').textContent = 'Printing is blocked here.' } setTimeout(() => delete document.body.dataset.print, 1000); return }
     if (t.id === 'rOff') { C.allowOff = t.checked; save(); return }
-    if (t.id === 'rSave') { C.relay = { url: $('#rUrl').value.trim(), team: $('#rTeam').value.trim().toLowerCase(), pin: $('#rPin').value.trim() }; save(); const m = $('#rMsg'); if (!relayOk() || !C.relay.pin) { m.textContent = 'Fill in all three.'; return } m.textContent = 'Connecting…'; try { const j = await api('/team', { team: C.relay.team, pin: C.relay.pin }); m.textContent = j.created ? 'Team created on the relay ✓' : 'Connected ✓'; render(); } catch (err) { m.textContent = 'Could not connect: ' + err.message } return }
+    if (t.id === 'rSave') { C.relay = { url: $('#rUrl').value.trim(), team: $('#rTeam').value.trim().toLowerCase(), pin: $('#rPin').value.trim() }; save(); const m = $('#rMsg'); if (!relayOk() || !C.relay.pin) { m.textContent = 'Fill in all three.'; return } m.textContent = 'Connecting…'; try { const j = await api('/team', { team: C.relay.team, pin: C.relay.pin }); render(); const m2 = $('#rMsg'); if (m2) m2.textContent = j.created ? 'Team created on the relay ✓' : 'Connected ✓'; } catch (err) { m.textContent = 'Could not connect: ' + err.message } return }
     if (t.id === 'rTest') { const m = $('#rMsg'); m.textContent = 'Sending test…'; try { const n = await api('/call', { team: C.relay.team, pin: C.relay.pin, roles: ['catcher', 'pitcher', 'offense'], msg: { title: 'TEST CALL', body: 'Pitch Lab is connected', ts: Date.now() } }); m.textContent = `Test sent to ${n.sent || 0} device(s).` } catch (err) { m.textContent = 'Test failed: ' + err.message } return }
     if (t.id === 'xOn') {
       const m = $('#xMsg'); C.relay.url = C.relay.url || $('#xUrl').value.trim(); if ($('#xUrl').value.trim()) C.relay.url = $('#xUrl').value.trim(); C.rx.team = $('#xTeam').value.trim().toLowerCase(); C.rx.role = $('#xRole').value; save();

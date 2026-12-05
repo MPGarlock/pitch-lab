@@ -149,20 +149,26 @@
   }
   function knownPlayers() { let n = []; try { n = Object.keys(JSON.parse(localStorage.getItem('pitchlab.players')) || {}) } catch (e) { } return n.filter(x => x !== 'Sample Player') }
   function renderSetup(R) {
-    const last = games.at(-1);
-    const lu = last ? last.lu.us.map(p => (p.num ? p.num + ' ' : '') + p.name + (p.pos ? ' ' + p.pos : '')).join('\n') : knownPlayers().join('\n');
+    const last = games.at(-1), TL = window.PitchLabTeam && window.PitchLabTeam.nextLineup();
+    const luText = arr => arr.map(p => (p.num ? p.num + ' ' : '') + p.name + (p.pos ? ' ' + p.pos : '')).join('\n');
+    const lu = TL ? luText(TL.lu) : last ? luText(last.lu.us) : knownPlayers().join('\n');
+    const rel = window.PitchLabTeam ? window.PitchLabTeam.relay() : {};
     R.innerHTML = `<div class="gsetup">
-    <label>Our team<input id="gsUs" value="${esc(last ? last.us : '')}" placeholder="Team name"></label>
+    ${TL ? `<p class="okline">Lineup filled in from Coach → Team${TL.team ? ' (' + esc(TL.team) + ')' : ''}.</p>` : ''}
+    ${rel.url && rel.team ? `<div class="row"><button id="gsPull">Load team lineup from coach</button><span class="mut" id="gsPullMsg"></span></div>` : `<p class="mut">Scoring for another coach? Ask them to text you the lineup link from Coach → Team.</p>`}
+    <label>Our team<input id="gsUs" value="${esc(TL && TL.team ? TL.team : last ? last.us : '')}" placeholder="Team name"></label>
     <label>Opponent<input id="gsOpp" placeholder="Opponent"></label>
     <div class="row" role="group" aria-label="Home or away"><button id="gsAway" class="on">We're away (bat first)</button><button id="gsHome">We're home</button></div>
     <label>Innings<select id="gsInn"><option>5</option><option>6</option><option selected>7</option></select></label>
     <label>Our lineup — one per line, in batting order (number, name, position)<textarea id="gsLu" rows="9" placeholder="12 Ava M SS&#10;7 Riley P CF">${esc(lu)}</textarea></label>
-    <label>Our starting pitcher<input id="gsPUs" value="${esc(last ? last.p.us : '')}"></label>
+    <label>Our starting pitcher<input id="gsPUs" value="${esc(TL && TL.pitcher ? TL.pitcher : last ? last.p.us : '')}"></label>
     <div class="row" role="group" aria-label="Pitcher throws"><span class="mut">Throws</span><button id="gsR" class="on">Right</button><button id="gsL">Left</button></div>
     <label>Opponent pitcher<input id="gsPOpp" placeholder="Name or #"></label>
     <label>Opponent lineup (optional, numbers or names, one per line)<textarea id="gsLuO" rows="4" placeholder="Leave blank to track as Batter 1–9"></textarea></label>
     <div class="row"><button class="pri" id="gsGo" style="flex:1">Play ball</button><button data-gv="list">Cancel</button></div><p class="mut" id="gsMsg"></p></div>`;
-    let home = false, hand = 'R';
+    let home = false, hand = TL && TL.hand === 'L' ? 'L' : 'R';
+    if (hand === 'L') { $('#gsL').classList.add('on'); $('#gsR').classList.remove('on') }
+    const pullBtn = $('#gsPull'); if (pullBtn) pullBtn.onclick = async () => { const m = $('#gsPullMsg'); m.textContent = 'Loading…'; try { await window.PitchLabTeam.pullLineup(); renderSetup(R) } catch (e) { m.textContent = e.message } };
     $('#gsR').onclick = () => { hand = 'R'; $('#gsR').classList.add('on'); $('#gsL').classList.remove('on') };
     $('#gsL').onclick = () => { hand = 'L'; $('#gsL').classList.add('on'); $('#gsR').classList.remove('on') };
     $('#gsAway').onclick = () => { home = false; $('#gsAway').classList.add('on'); $('#gsHome').classList.remove('on') };
@@ -276,7 +282,7 @@
       <h3>Batting</h3><div class="scroll">${batT('us')}</div><div class="scroll" style="margin-top:12px">${batT('opp')}</div>
       <h3>Pitching</h3><div class="scroll">${pitT}</div>${mix}
       ${spr.length ? `<h3>${esc(G.us)} spray chart</h3><svg viewBox="0 0 200 170" class="field" style="max-width:340px"><path d="M100 160 L10 70 A127 127 0 0 1 190 70 Z" fill="light-dark(#d7f5e3,#163a2a)"/><path d="M100 160 L60 120 L100 80 L140 120 Z" fill="light-dark(#f1c9a7,#5a3a26)"/>${spr.map(l => `<circle cx="${l.loc.x}" cy="${l.loc.y}" r="6" fill="${l.hit ? '#00b894' : '#ec2f3b'}" stroke="#fff" stroke-width="1.5"><title>${esc(l.x)}</title></circle>`).join('')}</svg><p class="mut"><span class="dot" style="background:#00b894"></span>hit <span class="dot" style="background:#ec2f3b"></span>out or error</p>` : ''}
-      <div class="row" style="margin-top:12px"><button id="gCopy">Copy game summary</button><button id="gCsv">Download plays CSV</button></div><p class="mut" id="gMsg"></p>`;
+      <div class="row" style="margin-top:12px"><button class="pri" id="gSend">Send to coach</button><button id="gCopy">Copy game summary</button><button id="gCsv">Download plays CSV</button></div><p class="mut" id="gMsg"></p>`;
   }
   function renderPlays(R, S) {
     R.innerHTML = navBar() + `<ul class="glog full">${S.log.slice().reverse().map(l => `<li><b>${l.t}</b> ${esc(l.x)}</li>`).join('') || '<li class="mut">No plays yet.</li>'}</ul>`;
@@ -318,9 +324,20 @@
     if (t.id === 'gFin') { if (t.classList.contains('armed')) push({ t: 'final' }); else { t.classList.add('armed'); t.textContent = 'Tap again to end'; setTimeout(() => render(), 3000) } return }
     if (t.id === 'gPit') { const box = $('#gSheet'), side = other(offOf(G, S)); const names = side === 'us' ? G.lu.us.map(p => p.name) : []; box.innerHTML = `<div class="sheet"><h3>New pitcher</h3><input id="gNewP" list="gPList" placeholder="Name"><datalist id="gPList">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist><div class="row" style="margin-top:8px"><button class="pri" id="gPitOk">Change</button><button data-cancel>Cancel</button></div></div>`; $('#gNewP').focus(); return }
     if (t.id === 'gPitOk') { const v = $('#gNewP').value.trim(); if (v) push({ t: 'pitcher', side: other(offOf(G, S)), name: v }); return }
+    if (t.id === 'gSend') { if (window.PitchLabTeam) window.PitchLabTeam.sendGame(G, $('#gMsg')); return }
     if (t.id === 'gCopy') { navigator.clipboard.writeText(summary(S)).then(() => $('#gMsg').textContent = 'Copied.', () => $('#gMsg').textContent = 'Copy was blocked.'); return }
     if (t.id === 'gCsv') { const rows = [['inning', 'play']].concat(S.log.map(l => [l.t, l.x])); const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `game-${G.date}-${G.opp.replace(/[^a-z0-9]+/gi, '-')}.csv`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1000); return }
   });
   document.addEventListener('click', e => { const b = e.target.closest('[data-go="game"]'); if (b) { if (G && view === 'list') view = 'live'; render() } });
-  window.PitchLabGame = { replay, defaults, apply, render, _set: (g) => { G = g; view = 'live' } };
+  window.PitchLabGame = {
+    replay, defaults, apply, render, _set: (g) => { G = g; view = 'live' },
+    getGames: () => games,
+    importGame(g) {
+      if (!g || !g.id || !Array.isArray(g.ev) || !g.lu || !g.p) return false;
+      const i = games.findIndex(x => x.id === g.id);
+      if (i >= 0) { if (games[i].ev.length > g.ev.length || JSON.stringify(games[i].ev) === JSON.stringify(g.ev)) return false; games[i] = g; if (G && G.id === g.id) G = g }
+      else games.push(g);
+      games.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)); save(); render(); return true;
+    }
+  };
 })();
