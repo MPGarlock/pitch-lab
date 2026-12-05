@@ -17,7 +17,8 @@
   let games = [];
   try { games = JSON.parse(localStorage.getItem('pitchlab.games')) || [] } catch (e) { }
   const save = () => { try { localStorage.setItem('pitchlab.games', JSON.stringify(games)) } catch (e) { } };
-  let G = null, view = 'list', pend = null, pickedType = null;
+  let G = null, view = 'list', pend = null, pickedType = null, tgt = null, act = null, zmode = 'tg', chFilter = 'All';
+  const IN = 17 / 3; // inches per zone cell
 
   /* ---------- rules engine ---------- */
   const awayKey = g => g.home ? 'opp' : 'us', homeKey = g => g.home ? 'us' : 'opp';
@@ -31,7 +32,7 @@
     const S = {
       inn: 1, half: 0, outs: 0, b: 0, s: 0, bases: [null, null, null], bi: { us: 0, opp: 0 },
       line: { us: [], opp: [] }, R: { us: 0, opp: 0 }, H: { us: 0, opp: 0 }, E: { us: 0, opp: 0 },
-      bat: {}, pit: {}, pitcher: { us: g.p.us || 'Our pitcher', opp: g.p.opp || 'Opp pitcher' }, log: [], over: !!g.final, halfRuns: 0
+      bat: {}, pit: {}, chart: [], pa0: true, pitcher: { us: g.p.us || 'Our pitcher', opp: g.p.opp || 'Opp pitcher' }, log: [], over: !!g.final, halfRuns: 0
     };
     for (const e of g.ev) { if (S.over) break; apply(g, S, e) }
     return S;
@@ -77,7 +78,9 @@
   }
   function apply(g, S, e) {
     const off = offOf(g, S), def = other(off), P = ps(S, def), batter = curBatter(g, S), n = { runs: [], outs: 0, outNames: [] };
+    const rec = (r, extra = {}) => { if (def === 'us') S.chart.push({ pitcher: S.pitcher.us, pt: e.pt || null, tg: e.tg || null, ac: e.ac || null, r, cnt: S.b + '-' + S.s, first: S.b === 0 && S.s === 0, batter: nameOf(g, batter), inn: S.inn, ...extra }) };
     if (e.t === 'pitch') {
+      rec(e.r);
       P.pc++; if (e.r !== 'B' && e.r !== 'HBP') P.st++;
       if (e.pt) P.types[e.pt] = (P.types[e.pt] || 0) + 1;
       if (e.r === 'B') { S.b++; if (S.b === 4) { const B = bs(S, batter); B.pa++; B.bb++; P.bb++; forceWalk(g, S, batter, n); B.rbi += n.runs.length; S.log.push({ t: tag(S), x: `${nameOf(g, batter)} walks${n.runs.length ? ' — ' + scr(n) : ''}` }); endPA(g, S) } }
@@ -86,6 +89,7 @@
       else if (e.r === 'HBP') { const B = bs(S, batter); B.pa++; B.hbp++; P.hbp++; forceWalk(g, S, batter, n); B.rbi += n.runs.length; S.log.push({ t: tag(S), x: `${nameOf(g, batter)} hit by pitch${n.runs.length ? ' — ' + scr(n) : ''}` }); endPA(g, S) }
       checkHalf(g, S);
     } else if (e.t === 'play') {
+      rec('IP', { res: e.res, hit: HITS.includes(e.res) });
       P.pc++; P.st++; if (e.pt) P.types[e.pt] = (P.types[e.pt] || 0) + 1;
       const B = bs(S, batter); B.pa++;
       if (!['SF', 'SAC'].includes(e.res)) B.ab++;
@@ -134,9 +138,10 @@
     const S = replay(G);
     if (view === 'box') return renderBox(R, S);
     if (view === 'plays') return renderPlays(R, S);
+    if (view === 'chart') return renderChart(R, S);
     renderLive(R, S);
   }
-  const navBar = () => G ? `<div class="gnav">${[['live', 'Live'], ['box', 'Box score'], ['plays', 'Plays'], ['list', 'All games']].map(([k, l]) => `<button data-gv="${k}" class="${view === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : '';
+  const navBar = () => G ? `<div class="gnav">${[['live', 'Live'], ['chart', 'Pitch chart'], ['box', 'Box score'], ['plays', 'Plays'], ['list', 'All games']].map(([k, l]) => `<button data-gv="${k}" class="${view === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : '';
 
   function renderList(R) {
     R.innerHTML = `<div class="row"><button class="pri" data-gv="setup" style="flex:1">+ New game</button></div>
@@ -153,21 +158,69 @@
     <label>Innings<select id="gsInn"><option>5</option><option>6</option><option selected>7</option></select></label>
     <label>Our lineup — one per line, in batting order (number, name, position)<textarea id="gsLu" rows="9" placeholder="12 Ava M SS&#10;7 Riley P CF">${esc(lu)}</textarea></label>
     <label>Our starting pitcher<input id="gsPUs" value="${esc(last ? last.p.us : '')}"></label>
+    <div class="row" role="group" aria-label="Pitcher throws"><span class="mut">Throws</span><button id="gsR" class="on">Right</button><button id="gsL">Left</button></div>
     <label>Opponent pitcher<input id="gsPOpp" placeholder="Name or #"></label>
     <label>Opponent lineup (optional, numbers or names, one per line)<textarea id="gsLuO" rows="4" placeholder="Leave blank to track as Batter 1–9"></textarea></label>
     <div class="row"><button class="pri" id="gsGo" style="flex:1">Play ball</button><button data-gv="list">Cancel</button></div><p class="mut" id="gsMsg"></p></div>`;
-    let home = false;
+    let home = false, hand = 'R';
+    $('#gsR').onclick = () => { hand = 'R'; $('#gsR').classList.add('on'); $('#gsL').classList.remove('on') };
+    $('#gsL').onclick = () => { hand = 'L'; $('#gsL').classList.add('on'); $('#gsR').classList.remove('on') };
     $('#gsAway').onclick = () => { home = false; $('#gsAway').classList.add('on'); $('#gsHome').classList.remove('on') };
     $('#gsHome').onclick = () => { home = true; $('#gsHome').classList.add('on'); $('#gsAway').classList.remove('on') };
     const parse = t => t.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const m = l.match(/^#?(\d{1,3})\s+(.*)$/); let num = '', rest = l; if (m) { num = m[1]; rest = m[2] } const pm = rest.match(/\s+(P|C|1B|2B|3B|SS|LF|CF|RF|DP|FLEX|DH|EH)$/i); const pos = pm ? pm[1].toUpperCase() : ''; if (pm) rest = rest.slice(0, pm.index); return { num, name: rest.trim() || ('#' + num), pos } });
     $('#gsGo').onclick = () => {
       const lu = parse($('#gsLu').value); if (!lu.length) { $('#gsMsg').textContent = 'Add at least one hitter to our lineup.'; return }
-      G = { id: Date.now().toString(36), date: locDate(), us: $('#gsUs').value.trim() || 'Us', opp: $('#gsOpp').value.trim() || 'Opponent', home, innings: +$('#gsInn').value, lu: { us: lu, opp: parse($('#gsLuO').value) }, p: { us: $('#gsPUs').value.trim() || (lu.find(p => p.pos === 'P') || {}).name || 'Our pitcher', opp: $('#gsPOpp').value.trim() || 'Opp pitcher' }, ev: [] };
+      G = { id: Date.now().toString(36), date: locDate(), hand, us: $('#gsUs').value.trim() || 'Us', opp: $('#gsOpp').value.trim() || 'Opponent', home, innings: +$('#gsInn').value, lu: { us: lu, opp: parse($('#gsLuO').value) }, p: { us: $('#gsPUs').value.trim() || (lu.find(p => p.pos === 'P') || {}).name || 'Our pitcher', opp: $('#gsPOpp').value.trim() || 'Opp pitcher' }, ev: [] };
       games.push(G); save(); view = 'live'; render();
     };
   }
   const diamond = S => { const on = i => S.bases[i] ? 'var(--ball)' : 'none'; return `<svg viewBox="0 0 80 64" class="dia" aria-label="Runners"><rect x="34" y="4" width="13" height="13" transform="rotate(45 40.5 10.5)" fill="${on(1)}" stroke="currentColor" stroke-width="2"/><rect x="58" y="26" width="13" height="13" transform="rotate(45 64.5 32.5)" fill="${on(0)}" stroke="currentColor" stroke-width="2"/><rect x="10" y="26" width="13" height="13" transform="rotate(45 16.5 32.5)" fill="${on(2)}" stroke="currentColor" stroke-width="2"/><path d="M36 52h9v5l-4.5 4-4.5-4z" fill="currentColor"/></svg>` };
   const dots = (n, max, cls) => Array.from({ length: max }, (_, i) => `<i class="${i < n ? cls : ''}"></i>`).join('');
+  /* ---------- pitch call panel (our pitcher): type + target, then where it crossed ---------- */
+  function zoneSvg(id, opts = {}) {
+    let h = '';
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) { const inn = c > 0 && c < 4 && r > 0 && r < 4; h += `<rect x="${c * 50}" y="${r * 50}" width="50" height="50" fill="${inn ? 'light-dark(#ffffff,#2b1c3c)' : 'light-dark(#ffe3f0,#3a2350)'}" stroke="var(--line)"/>` }
+    h += `<rect x="50" y="50" width="150" height="150" fill="none" stroke="var(--ink)" stroke-width="3"/>`;
+    if (opts.tg) h += `<rect x="${opts.tg.c * 50 + 4}" y="${opts.tg.r * 50 + 4}" width="42" height="42" rx="6" fill="#e6ff3a" stroke="#2a1838" stroke-width="2"/>`;
+    if (opts.tg && opts.ac) h += `<line x1="${opts.tg.c * 50 + 25}" y1="${opts.tg.r * 50 + 25}" x2="${opts.ac.x * 50}" y2="${opts.ac.y * 50}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 4"/>`;
+    if (opts.ac) h += `<circle cx="${opts.ac.x * 50}" cy="${opts.ac.y * 50}" r="11" fill="#fff" stroke="#ff2e8a" stroke-width="4"/>`;
+    if (opts.dots) h += opts.dots;
+    return `<svg viewBox="-4 -4 258 258" class="gzone" id="${id}" role="img" aria-label="Strike zone, catcher's view">${h}</svg>`;
+  }
+  function gradeP(tg, ac) { if (!tg || !ac) return null; const dx = ac.x - (tg.c + .5), dy = ac.y - (tg.r + .5), inches = Math.hypot(dx, dy) * IN, inCell = Math.floor(ac.x) === tg.c && Math.floor(ac.y) === tg.r; return { inches, v: inCell ? 'hit' : inches <= 7 ? 'close' : 'miss' } }
+  function coachHint() { try { const c = JSON.parse(localStorage.getItem('pitchlab.coach')), h = c && c.history && c.history.at(-1); if (h && Date.now() - h.ts < 90000) return h.call } catch (e) { } return null }
+  function callPanel() {
+    const hint = coachHint(), gr = gradeP(tgt, act);
+    if (hint && !pickedType) { const t = PITCHES.find(p => hint.startsWith(p + ' ·')); if (t) pickedType = t }
+    return `<div class="callp">
+      ${hint ? `<p class="mut">Coach called: <b>${esc(hint)}</b></p>` : ''}
+      <div class="ptypes" aria-label="Pitch type">${PITCHES.map(t => `<button data-pt="${t}" class="${pickedType === t ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="zwrap">${zoneSvg('gZone', { tg: tgt, ac: act })}
+        <div class="zside"><div class="row" role="group" aria-label="What a tap sets"><button data-zm="tg" class="${zmode === 'tg' ? 'on' : ''}">1 · Target</button><button data-zm="ac" class="${zmode === 'ac' ? 'on' : ''}">2 · Where it crossed</button></div>
+        <p class="mut">${!pickedType ? 'Pick the pitch, then tap the target.' : !tgt ? 'Tap the target spot.' : !act ? 'After the pitch, tap where it crossed — then tap the result below.' : 'Now tap the result.'}</p>
+        ${gr ? `<p class="hitspot ${gr.v}">${gr.v === 'hit' ? 'Hit the spot' : gr.v === 'close' ? 'Close' : 'Missed'} · ${Math.round(gr.inches)} in</p>` : ''}
+        ${tgt || act ? '<button id="gZClear">Clear spots</button>' : ''}</div></div></div>`;
+  }
+  function renderChart(R, S) {
+    const all = S.chart, types = ['All', ...new Set(all.map(p => p.pt).filter(Boolean))], rows = chFilter === 'All' ? all : all.filter(p => p.pt === chFilter);
+    const pitchers = [...new Set(all.map(p => p.pitcher))];
+    const isStr = r => r !== 'B' && r !== 'HBP', swing = r => ['SS', 'F', 'IP'].includes(r);
+    const stat = arr => { const n = arr.length, gr = arr.map(p => gradeP(p.tg, p.ac)).filter(Boolean), ip = arr.filter(p => p.r === 'IP'), sw = arr.filter(p => swing(p.r)); return { n, str: n ? arr.filter(p => isStr(p.r)).length / n * 100 : null, spot: gr.length ? gr.filter(g => g.v === 'hit').length / gr.length * 100 : null, close: gr.length ? gr.filter(g => g.v !== 'miss').length / gr.length * 100 : null, whiff: sw.length ? arr.filter(p => p.r === 'SS').length / sw.length * 100 : null, bip: ip.length, hits: ip.filter(p => p.hit).length, charted: gr.length } };
+    const pct = v => v == null ? '—' : Math.round(v) + '%';
+    const byType = [...new Set(all.map(p => p.pt || 'Untagged'))].map(t => [t, stat(all.filter(p => (p.pt || 'Untagged') === t))]);
+    const first = all.filter(p => p.first), fps = first.length ? first.filter(p => isStr(p.r)).length / first.length * 100 : null, tot = stat(all);
+    const col = p => p.r === 'B' || p.r === 'HBP' ? '#9aa0a6' : p.r === 'IP' ? (p.hit ? '#ec2f3b' : '#00b894') : p.r === 'SS' ? '#3b82f6' : '#ff9a1f';
+    const dots = rows.filter(p => p.ac).map(p => `<circle cx="${p.ac.x * 50}" cy="${p.ac.y * 50}" r="8" fill="${col(p)}" stroke="#fff" stroke-width="2"><title>${esc((p.pt || 'Pitch') + ' · ' + ({ B: 'ball', CS: 'called strike', SS: 'swinging strike', F: 'foul', HBP: 'hit by pitch', IP: p.res ? RES[p.res] : 'in play' })[p.r] + ' · ' + p.batter)}</title></circle>`).join('');
+    const added = (() => { try { return (JSON.parse(localStorage.getItem('pitchlab.v1')) || []).some(x => x.game === G.id) } catch (e) { return false } })();
+    R.innerHTML = navBar() + (all.length ? `<div class="kpis"><div class="stat"><b>${tot.n}</b><span>pitches by ${esc(pitchers.join(', '))}</span></div><div class="stat"><b>${pct(tot.str)}</b><span>strikes</span></div><div class="stat"><b>${pct(fps)}</b><span>first-pitch strikes</span></div><div class="stat"><b>${pct(tot.spot)}</b><span>hit the called spot (${tot.charted} charted)</span></div><div class="stat"><b>${pct(tot.whiff)}</b><span>whiffs per swing</span></div><div class="stat"><b>${tot.hits}-${tot.bip}</b><span>hits on balls in play</span></div></div>
+      <h3>By pitch</h3><div class="scroll"><table><tr><th>Pitch</th><th class="n">#</th><th class="n">Strike</th><th class="n">On spot</th><th class="n">Within 7 in</th><th class="n">Whiff</th><th class="n">H / BIP</th></tr>${byType.map(([t, x]) => `<tr><td>${esc(t)}</td><td class="n">${x.n}</td><td class="n">${pct(x.str)}</td><td class="n">${pct(x.spot)}</td><td class="n">${pct(x.close)}</td><td class="n">${pct(x.whiff)}</td><td class="n">${x.hits}/${x.bip}</td></tr>`).join('')}</table></div>
+      <h3>Where pitches crossed</h3><div class="ptypes">${types.map(t => `<button data-chf="${esc(t)}" class="${chFilter === t ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>
+      <div style="max-width:300px;margin:0 auto">${zoneSvg('gChartZone', { dots })}</div>
+      <p class="mut" style="text-align:center"><span class="dot" style="background:#9aa0a6"></span>ball <span class="dot" style="background:#ff9a1f"></span>called strike/foul <span class="dot" style="background:#3b82f6"></span>swing & miss <span class="dot" style="background:#00b894"></span>in play, out <span class="dot" style="background:#ec2f3b"></span>in play, hit</p>
+      <div class="row" style="margin-top:10px"><button class="pri" id="gToLog" ${added || !tot.charted ? 'disabled' : ''}>${added ? 'Added to Pitch Lab log ✓' : 'Add charted pitches to Pitch Lab log'}</button></div>
+      <p class="mut">Adds every pitch with a type, target and crossing spot to the pitcher's Pitch Lab log, so game accuracy shows in Session and in the player report.</p><p class="mut" id="gChMsg"></p>`
+      : '<p class="mut">No pitches charted yet. While we\'re on defense, pick the pitch type and target before each pitch, then tap where it crossed.</p>');
+  }
   function renderLive(R, S) {
     const off = offOf(G, S), def = other(off), bat = curBatter(G, S), B = S.bat[bat.side + ':' + bat.i], P = S.pit[def + ':' + S.pitcher[def]] || { pc: 0, st: 0 };
     const A = awayKey(G), H = homeKey(G), nm = k => esc(k === 'us' ? G.us : G.opp);
@@ -178,7 +231,7 @@
       <div class="sbm"><b>${S.over ? 'FINAL' : (S.half ? '▼ ' : '▲ ') + S.inn}</b><div class="cnt"><div><span>B</span>${dots(S.b, 3, 'bl')}</div><div><span>S</span>${dots(S.s, 2, 'st')}</div><div><span>O</span>${dots(S.outs, 2, 'ou')}</div></div><small class="cnum">${S.b}-${S.s}, ${S.outs} out${S.outs === 1 ? '' : 's'}</small></div>${diamond(S)}</div>
       <div class="ab"><div><small>AT BAT · ${nm(off)}</small><b>${esc(nameOf(G, bat))}</b><span>${today}</span></div><div><small>PITCHING · ${nm(def)}</small><b>${esc(S.pitcher[def])}</b><span>${P.pc} pitches · ${P.pc ? Math.round(P.st / P.pc * 100) : 0}% strikes</span></div></div>
       ${S.over ? `<p class="final">Final: ${esc(G.us)} ${S.R.us}, ${esc(G.opp)} ${S.R.opp}</p>` : `
-      ${weDefend ? `<div class="ptypes" aria-label="Pitch type (optional)">${PITCHES.map(t => `<button data-pt="${t}" class="${pickedType === t ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
+      ${weDefend ? callPanel() : ''}
       <div class="pbtn">
         <button data-p="B" class="b-ball">Ball</button><button data-p="CS" class="b-str">Strike<small>looking</small></button><button data-p="SS" class="b-str">Strike<small>swinging</small></button>
         <button data-p="F" class="b-foul">Foul</button><button data-p="IP" class="b-ip">In play</button><button data-p="HBP" class="b-hbp">Hit by pitch</button>
@@ -230,16 +283,26 @@
   }
   function summary(S) { return `${G.us} ${S.R.us}, ${G.opp} ${S.R.opp}${S.over ? ' (Final)' : ' (' + (S.half ? 'Bot ' : 'Top ') + S.inn + ')'} — ${G.date}\n` + S.log.map(l => (l.t ? l.t + ' ' : '') + l.x).join('\n') }
 
-  function push(e) { G.ev.push(e); save(); pickedType = null; pend = null; render() }
+  function push(e) { G.ev.push(e); save(); pickedType = null; tgt = null; act = null; zmode = 'tg'; pend = null; render() }
   document.addEventListener('click', e => {
-    const t = e.target.closest('button,[data-open],svg#gField'); if (!t || !t.closest('#gameRoot')) return;
+    const t = e.target.closest('button,[data-open],svg#gField,svg#gZone'); if (!t || !t.closest('#gameRoot')) return;
     if (t.dataset.gv) { view = t.dataset.gv; if (view === 'list') G = null; pend = null; render(); return }
     if (t.dataset.open) { G = games.find(g => g.id === t.dataset.open); view = 'live'; render(); return }
     if (t.dataset.del) { const i = games.findIndex(g => g.id === t.dataset.del); if (t.classList.contains('armed')) { games.splice(i, 1); save(); render() } else { t.classList.add('armed'); t.textContent = 'Delete?'; setTimeout(() => render(), 3000) } return }
     if (!G) return;
     const S = replay(G);
+    if (t.dataset.zm) { zmode = t.dataset.zm; render(); return }
+    if (t.id === 'gZClear') { tgt = null; act = null; zmode = 'tg'; render(); return }
+    if (t.dataset.chf) { chFilter = t.dataset.chf; render(); return }
+    if (t.id === 'gToLog') {
+      const ent = S.chart.filter(p => p.pt && p.tg && p.ac).map(p => ({ d: G.date, game: G.id, type: p.pt, hand: G.hand || 'R', name: p.pitcher, target: { c: p.tg.c, r: p.tg.r }, actual: { x: p.ac.x, y: p.ac.y }, move: null, faults: [], notes: `Game vs ${G.opp}, ${p.batter}, ${p.cnt} count`, date: G.date }));
+      if (window.PitchLabAddPitches) { window.PitchLabAddPitches(ent); render(); const m = $('#gChMsg'); if (m) m.textContent = `Added ${ent.length} pitches.` } return
+    }
+    if (t.id === 'gZone') { const pt = t.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const q = pt.matrixTransform(t.getScreenCTM().inverse()), x = Math.max(-.1, Math.min(5.1, q.x / 50)), y = Math.max(-.1, Math.min(5.1, q.y / 50));
+      if (zmode === 'tg') { tgt = { c: Math.min(4, Math.max(0, Math.floor(x))), r: Math.min(4, Math.max(0, Math.floor(y))) }; zmode = 'ac' } else act = { x: +x.toFixed(2), y: +y.toFixed(2) };
+      render(); return }
     if (t.dataset.pt) { pickedType = pickedType === t.dataset.pt ? null : t.dataset.pt; render(); return }
-    if (t.dataset.p) { if (t.dataset.p === 'IP') { pend = { step: 'res', kind: 'play', pt: pickedType }; render() } else push({ t: 'pitch', r: t.dataset.p, pt: pickedType || undefined }); return }
+    if (t.dataset.p) { if (t.dataset.p === 'IP') { pend = { step: 'res', kind: 'play', pt: pickedType, tg: tgt, ac: act }; render() } else push({ t: 'pitch', r: t.dataset.p, pt: pickedType || undefined, tg: tgt || undefined, ac: act || undefined }); return }
     if (t.dataset.r) { const k = t.dataset.r, out = ['CS', 'PO'].includes(k); const lead = [2, 1, 0].find(i => S.bases[i]); pend = { step: 'run', kind: k, r: [0, 1, 2].map(i => S.bases[i] ? (out ? (i === lead ? 0 : i + 1) : Math.min(4, i + 2)) : null) }; render(); return }
     if (t.dataset.res) { const d = defaults(t.dataset.res, S.bases); pend = { ...pend, step: 'run', res: t.dataset.res, b: d.b, r: d.r, fld: null, loc: null }; render(); return }
     if (t.dataset.fld) { pend.fld = pend.fld == t.dataset.fld ? null : +t.dataset.fld; render(); return }
@@ -248,7 +311,7 @@
     if (t.hasAttribute('data-cancel')) { pend = null; render(); return }
     if (t.hasAttribute('data-save')) {
       const moves = []; if (pend.kind === 'play') moves.push({ from: 'B', to: pend.b }); pend.r.forEach((d, i) => { if (S.bases[i] && d !== i + 1) moves.push({ from: i, to: d }) });
-      if (pend.kind === 'play') push({ t: 'play', res: pend.res, fld: pend.fld || undefined, loc: pend.loc || undefined, pt: pend.pt || undefined, moves }); else push({ t: 'run', kind: pend.kind, moves }); return
+      if (pend.kind === 'play') push({ t: 'play', res: pend.res, fld: pend.fld || undefined, loc: pend.loc || undefined, pt: pend.pt || undefined, tg: pend.tg || undefined, ac: pend.ac || undefined, moves }); else push({ t: 'run', kind: pend.kind, moves }); return
     }
     if (t.id === 'gUndo') { G.ev.pop(); if (G.final) delete G.final; save(); pend = null; render(); return }
     if (t.id === 'gEnd') { push({ t: 'endhalf' }); return }

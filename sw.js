@@ -1,5 +1,5 @@
 // Pitch Lab offline cache. Bump VERSION when you change any file.
-const VERSION = 'pitchlab-v3';
+const VERSION = 'pitchlab-v4';
 const CORE = [
   './', 'index.html', 'game.js', 'coach.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'mp/pose.js', 'mp/pose_solution_packed_assets_loader.js', 'mp/pose_solution_simd_wasm_bin.js', 'mp/pose_solution_wasm_bin.js',

@@ -10,7 +10,7 @@
 /* VOICE: bright, fun, team-dugout energy. IDEA: a fastpitch pitching chart with bow-and-jersey colors. PICTURE: the tap-in strike zone + slo-mo breakdown. COLOUR+TYPE: hot-pink team color, optic-yellow ball, teal, red stitch accents; Graduate varsity lettering + Saira Condensed + Barlow. LAYOUT: phone-first steps Goal → Film → Break down → Result → Session. */
 :root{color-scheme:light dark;--bg:light-dark(#fffafd,#1a1120);--ink:light-dark(#2a1838,#fbf1ff);--mut:light-dark(#7d6a8c,#bba8c9);--pan:light-dark(#fff0f7,#28193a);--card:light-dark(#ffffff,#22162f);--line:light-dark(#f4cfe2,#46305a);--clay:#ff2e8a;--clay2:light-dark(#d81670,#ff6fb0);--teal:#00c2b2;--ball:#e6ff3a;--red:#ec2f3b;--ok:#00b894;--warn:#ff9a1f;--sh:light-dark(#2a1838,#000)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}.scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}.scroll table{min-width:max-content}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Saira Condensed",Impact,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
 h2{font-size:34px;font-weight:800}h2::after{content:"";display:block;width:110px;height:6px;margin-top:6px;background:repeating-linear-gradient(115deg,var(--red) 0 5px,transparent 5px 10px);border-radius:3px}h3{font-size:22px;margin:22px 0 8px}
@@ -339,7 +339,13 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
 .fld{display:flex;flex-wrap:wrap;gap:4px}.fld button{min-width:48px;min-height:38px;padding:4px 8px;border-radius:10px}
 .field{width:100%;max-width:300px;display:block;margin:4px auto 8px;touch-action:manipulation;cursor:crosshair}
 .rrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}.rrow>div{display:flex;gap:4px;flex-wrap:wrap}.rrow button{min-height:36px;padding:4px 10px;border-radius:10px;font-size:14px}
-.warn{color:var(--red);font-weight:700}.final{font:800 24px "Saira Condensed",sans-serif;text-align:center}
+.warn{color:var(--red);font-weight:700}
+.callp{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:8px 12px;margin-bottom:10px}
+.zwrap{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:12px;align-items:center}.zside .row button{min-height:38px;padding:4px 10px;font-size:14px}
+@media(max-width:480px){.zwrap{grid-template-columns:minmax(0,1fr)}.gzone{max-width:240px;margin:0 auto}}
+.gzone{width:100%;display:block;touch-action:manipulation;cursor:crosshair}
+.hitspot{font:800 20px "Saira Condensed",sans-serif;margin:6px 0}.hitspot.hit{color:var(--ok)}.hitspot.close{color:var(--warn)}.hitspot.miss{color:var(--red)}
+#p-game .kpis{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.final{font:800 24px "Saira Condensed",sans-serif;text-align:center}
 .lsc th,.lsc td{padding:6px 8px}
 .callout{background:#2a1838;color:#fff;border-radius:20px;padding:14px 18px;margin:12px 0;box-shadow:5px 5px 0 var(--clay);text-align:center}.callout small{font-size:12px;font-weight:700;letter-spacing:.06em;opacity:.8}.callout b{display:block;font:800 72px/1 "Saira Condensed",sans-serif;color:var(--ball)}.callout span{font-size:18px;font-weight:600}.callout em{display:block;font-style:normal;font-size:13px;opacity:.85;margin-top:4px}
 .locg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:360px;margin:0 auto}.locg button{min-height:58px;border-radius:12px;font-size:15px}
@@ -795,6 +801,7 @@ const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
+window.PitchLabAddPitches=arr=>{const ids=new Set(log.filter(p=>p.game).map(p=>p.game));const add=arr.filter(p=>!ids.has(p.game));if(add.length&&log.length&&log.every(p=>p.sample))log=[];log.push(...add);save()};
 paintSetup();paintMarks();paintAngles();drawMotion();
 }
 </script>
