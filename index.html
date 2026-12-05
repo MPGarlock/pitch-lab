@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pitch Lab</title>
+<meta name="theme-color" content="#ff2e8a"><meta name="description" content="Softball pitching analysis: call the pitch, film it, track the body and ball, check speed and location.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pitch Lab"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Graduate&family=Saira+Condensed:wght@600;700;800&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bright, fun, team-dugout energy. IDEA: a fastpitch pitching chart with bow-and-jersey colors. PICTURE: the tap-in strike zone + slo-mo breakdown. COLOUR+TYPE: hot-pink team color, optic-yellow ball, teal, red stitch accents; Graduate varsity lettering + Saira Condensed + Barlow. LAYOUT: phone-first steps Goal → Film → Break down → Result → Session. */
+:root{color-scheme:light dark;--bg:light-dark(#fffafd,#1a1120);--ink:light-dark(#2a1838,#fbf1ff);--mut:light-dark(#7d6a8c,#bba8c9);--pan:light-dark(#fff0f7,#28193a);--card:light-dark(#ffffff,#22162f);--line:light-dark(#f4cfe2,#46305a);--clay:#ff2e8a;--clay2:light-dark(#d81670,#ff6fb0);--teal:#00c2b2;--ball:#e6ff3a;--red:#ec2f3b;--ok:#00b894;--warn:#ff9a1f;--sh:light-dark(#2a1838,#000)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Saira Condensed",Impact,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:34px;font-weight:800}h2::after{content:"";display:block;width:110px;height:6px;margin-top:6px;background:repeating-linear-gradient(115deg,var(--red) 0 5px,transparent 5px 10px);border-radius:3px}h3{font-size:22px;margin:22px 0 8px}
+button,.btn{font:700 16px Barlow,sans-serif;min-height:44px;padding:8px 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .12s,box-shadow .12s}
+button:active,.btn:active{transform:translateY(2px)}
+button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.pri{background:var(--clay);border-color:var(--sh);color:#fff;box-shadow:3px 3px 0 var(--sh)}.pri:active{box-shadow:1px 1px 0 var(--sh)}
+.on{background:var(--ball);color:#2a1838;border-color:#2a1838;box-shadow:2px 2px 0 #2a1838}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{font:16px Barlow,sans-serif;min-height:44px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.wrap{max-width:900px;margin:0 auto;padding:0 max(4vw,14px)}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.mut{color:var(--mut);font-size:14px}.panel{display:none;padding:22px 0 56px}.panel.show{display:block;animation:pop .25s ease-out}@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{position:relative;overflow:hidden;color:#fff;padding:18px 0 0;background:radial-gradient(circle at 85% 20%,#ff5aa5 0 18%,transparent 19%),linear-gradient(135deg,#ff2e8a 0%,#ff4f6d 55%,#ff7a3d 100%)}
+.top::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-35deg,rgba(255,255,255,.07) 0 14px,transparent 14px 34px);pointer-events:none}
+.top .wrap{position:relative}
+.bigball{position:absolute;right:-46px;top:-30px;width:190px;height:190px;filter:drop-shadow(0 8px 0 rgba(42,24,56,.25));pointer-events:none}
+@media(max-width:520px){.bigball{width:130px;height:130px;right:-38px;top:-22px}}
+.top h1{font:400 clamp(36px,8vw,52px)/1 Graduate,"Saira Condensed",serif;letter-spacing:.5px;text-shadow:3px 3px 0 rgba(42,24,56,.35)}
+.top p{margin:6px 0 14px;font-size:16px;max-width:30em;font-weight:600;padding-right:110px}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:4px}
+.tabs button{flex:none;background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:16px 16px 0 0;padding:8px 14px;font:700 19px "Saira Condensed",sans-serif;box-shadow:none}
+.tabs button.act{background:var(--bg);color:var(--ink)}
+.tabs b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ball);color:#2a1838;font-size:14px;margin-right:6px;border:2px solid #2a1838}
+.tabs button.act b{background:var(--clay);color:#fff}
+/* shared component colors */
+.chip{border-color:var(--line)}
+.chips .chip:nth-child(4n+1){--acc:var(--clay)}.chips .chip:nth-child(4n+2){--acc:var(--teal)}.chips .chip:nth-child(4n+3){--acc:#ff9a1f}.chips .chip:nth-child(4n+4){--acc:#8b5cf6}
+.chips .chip{border-left:6px solid var(--acc,var(--clay))}
+.stat{background:var(--card)!important;border:2px solid var(--line);border-top:6px solid var(--clay)}
+.stats .stat:nth-child(3n+2),.kpis .stat:nth-child(3n+2){border-top-color:var(--teal)}.stats .stat:nth-child(3n+3),.kpis .stat:nth-child(3n+3){border-top-color:var(--ball)}
+.stat b{color:var(--ink)}
+</style>
+<header class="top"><div class="wrap">
+<svg class="bigball" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#e6ff3a" stroke="#2a1838" stroke-width="3"/><path d="M18 18c14 12 14 52 0 64M82 18c-14 12-14 52 0 64" stroke="#ec2f3b" stroke-width="3" fill="none"/><path d="M14 26l9-3M17 36l9-2M18 46h9M18 56l9 1M17 66l9 2M14 75l9 3M86 26l-9-3M83 36l-9-2M82 46h-9M82 56l-9 1M83 66l-9 2M86 75l-9 3" stroke="#ec2f3b" stroke-width="2.2"/><ellipse cx="36" cy="30" rx="12" ry="6" fill="#fff" opacity=".45" transform="rotate(-30 36 30)"/></svg>
+<h1>Pitch Lab</h1>
+<p>Call it. Throw it. See it in slo-mo. Did you hit your spot?</p>
+<nav class="tabs" id="tabs">
+<button data-go="setup" class="act"><b>1</b>Goal</button><button data-go="film"><b>2</b>Film</button><button data-go="break"><b>3</b>Break down</button><button data-go="result"><b>4</b>Result</button><button data-go="session"><b>5</b>Session</button>
+</nav></div></header>
+
+<style>
+.goalgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:640px){.goalgrid{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{flex-direction:column;align-items:flex-start;gap:0;padding:8px 12px;text-align:left}
+.chip small{font-weight:400;font-size:13px;opacity:.8}
+.zone{width:100%;max-width:340px;display:block;margin:0 auto;touch-action:manipulation;cursor:crosshair}
+.zone .cell{fill:light-dark(#ffe3f0,#3a2350);stroke:var(--line);stroke-width:1.5}
+.zone .in{fill:light-dark(#ffffff,#2b1c3c)}
+.zone .tgt{fill:var(--ball)}
+.goalcard{background:linear-gradient(120deg,#00c2b2,#00a7c9);color:#fff;border-radius:18px;padding:14px 18px;margin-top:14px;box-shadow:4px 4px 0 var(--sh)}.goalcard .mut{color:rgba(255,255,255,.85)}
+.goalcard strong{font:800 26px/1.1 "Saira Condensed",sans-serif;display:block}
+</style>
+<main class="wrap">
+<section class="panel show" id="p-setup">
+<h2>Call the pitch</h2>
+<p class="mut">Pick the pitch and tap the spot you're aiming for (catcher's view). Then film it.</p>
+<div class="goalgrid">
+<div>
+<h3>Pitcher</h3>
+<div class="row"><input id="pname" placeholder="Name (optional)" style="flex:1 1 160px">
+<div class="row" role="group" aria-label="Throwing hand"><button data-hand="R" class="on">Righty</button><button data-hand="L">Lefty</button></div></div>
+<h3>Pitch type</h3>
+<div class="chips" id="types"></div>
+</div>
+<div>
+<h3>Target spot</h3>
+<svg class="zone" id="zoneT" viewBox="-6 -6 262 300" role="img" aria-label="Strike zone target picker"></svg>
+<div class="goalcard"><span class="mut">Goal</span><strong id="goalTxt"></strong><span class="mut" id="goalMove"></span></div>
+<div class="row" style="margin-top:12px"><button class="pri" data-go="film" style="flex:1">Next: film it →</button></div>
+</div></div>
+</section>
+
+<style>
+.film{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:640px){.film{grid-template-columns:1fr}}
+.big{width:100%;min-height:72px;font-size:20px}
+.btn input{display:none}
+.tips{background:var(--pan);border-radius:18px;padding:8px 18px 8px 34px;border:2px dashed var(--clay2)}.tips li::marker{color:var(--clay)}
+.tips li{margin:8px 0}
+.live{position:relative;border-radius:18px;overflow:hidden;background:#000;border:3px solid var(--sh);box-shadow:5px 5px 0 var(--clay)}.live video{display:block;width:100%;max-height:60vh;object-fit:contain}
+.rec-dot{position:absolute;top:10px;left:10px;background:#ec2f3b;color:#fff;font:700 15px Barlow,sans-serif;padding:4px 10px;border-radius:999px;animation:blink 1s infinite}@keyframes blink{50%{opacity:.6}}
+.count{position:absolute;inset:0;display:grid;place-items:center;font:800 120px "Saira Condensed",sans-serif;color:#e6ff3a;text-shadow:4px 4px 0 #2a1838}
+.cam{display:block;width:100%;max-width:300px;margin:0 auto 12px}
+.setg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.setg label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:2px}
+
+</style>
+<section class="panel" id="p-film">
+<h2>Film the pitch</h2>
+<p class="mut" id="filmGoal"></p>
+<div class="film">
+<div>
+<svg class="cam" viewBox="0 0 300 150" aria-label="Camera placement diagram"><rect x="0" y="0" width="300" height="150" rx="12" fill="var(--pan)"/><path d="M40 75 H260" stroke="var(--line)" stroke-width="3" stroke-dasharray="6 6"/><circle cx="60" cy="75" r="16" fill="var(--clay)"/><text x="60" y="110" text-anchor="middle" font-size="13" fill="var(--ink)">Pitcher</text><path d="M250 66 l12 9 -12 9z" fill="var(--ink)"/><text x="250" y="110" text-anchor="middle" font-size="13" fill="var(--ink)">Plate</text><rect x="48" y="12" width="26" height="16" rx="3" fill="var(--ball)" stroke="var(--ink)"/><text x="80" y="25" font-size="12" fill="var(--ink)">A: side view (mechanics)</text><rect x="268" y="66" width="22" height="18" rx="3" fill="var(--ball)" stroke="var(--ink)"/><text x="182" y="140" font-size="12" fill="var(--ink)">B: behind catcher (location)</text></svg>
+<div class="setg">
+<label>Camera view<select id="cView"><option value="side">A · Side view</option><option value="behind">B · Behind catcher</option></select></label>
+<label>Pitcher height (in)<input id="cHt" type="number" inputmode="numeric" min="36" max="84" value="60"></label>
+<label>Pitching distance<select id="cDist"><option value="35">35 ft</option><option value="40">40 ft</option><option value="43">43 ft (HS / college)</option></select></label>
+<label>Clip speed<select id="cSlo"><option value="1">Normal speed</option><option value="4">Slo-mo, 4× slower (120 fps)</option><option value="8">Slo-mo, 8× slower (240 fps)</option></select></label>
+</div>
+<div id="liveBox" hidden>
+<div class="live"><video id="live" playsinline muted autoplay></video><div class="rec-dot" id="recDot" hidden>● REC <span id="recT">0.0</span>s</div><div class="count" id="count" hidden></div></div>
+<div class="row" style="margin-top:8px"><button class="pri" id="liveRec" style="flex:1">● Start recording</button><button id="liveClose">Close camera</button></div>
+<div class="row mut" style="margin-top:6px"><label><input type="checkbox" id="liveDelay" style="min-height:auto"> 3-second countdown</label><label><input type="checkbox" id="liveAuto" checked style="min-height:auto"> auto-stop after 6 s</label></div>
+<p class="mut" id="liveMsg"></p>
+</div>
+<button class="pri big" id="liveOpen" hidden>● Live camera (in app)</button>
+<div style="height:10px"></div>
+<label class="btn big" id="recLbl" style="font-size:17px">Record with phone camera (best for slo-mo)<input type="file" accept="video/*" capture="environment" id="rec"></label>
+<div style="height:10px"></div>
+<div style="height:10px"></div>
+<label class="btn big" style="font-size:17px">Choose a video from your phone<input type="file" accept="video/*" id="pick"></label>
+<p class="mut" id="loadMsg"></p>
+</div>
+<ul class="tips">
+<li><b>Side view (A)</b> from the pitcher's open side, 10–15 ft away, whole body in frame — best for arm circle, stride and release.</li>
+<li><b>Behind the catcher (B)</b> is best for checking location. Either works for the result step — you tap where it crossed.</li>
+<li>Use your camera's <b>slo-mo</b> mode if you have it, and hold the phone still (lean it on a bucket or fence).</li>
+<li>Start recording a second before the pitch and stop after the follow-through — short clips scan faster.</li>
+</ul></div>
+</section>
+
+<style>
+.vbox{position:relative;margin:0 auto;background:#000;border-radius:18px;border:3px solid var(--sh);box-shadow:5px 5px 0 var(--clay);overflow:hidden;width:min(100%,calc(64vh*var(--ar,1.777)))}
+.vbox video{display:block;width:100%;height:100%}
+.vbox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.vbox.measuring canvas{cursor:crosshair}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.ctl input[type=range]{flex:1 1 100%;accent-color:var(--clay);min-height:32px}
+.tc{font:600 18px "Saira Condensed",sans-serif;min-width:64px;text-align:center}
+.marks{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}
+@media(max-width:520px){.marks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.marks button{flex-direction:column;gap:0;font-size:14px;line-height:1.2}
+.marks button span{font-weight:400;font-size:13px;opacity:.85}
+.marks button{border-radius:14px}.marks button.set{border-color:var(--clay);background:light-dark(#ffe3f0,#3a2350)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.stat{background:var(--pan);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font:700 26px "Saira Condensed",sans-serif;white-space:nowrap}
+.stat span{font-size:13px;color:var(--mut)}
+.mchart{position:relative;height:110px;background:var(--pan);border:2px solid var(--line);border-radius:14px;margin-top:8px;cursor:pointer}
+.mchart svg{position:absolute;inset:0;width:100%;height:100%}
+#ghost{width:100%;border-radius:12px;display:none;margin-top:8px;background:#000}
+.empty{border:3px dashed var(--clay2);background:var(--pan);border-radius:18px;padding:28px;text-align:center;color:var(--mut)}
+.alist{list-style:none;padding:0;margin:8px 0}.alist li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.stat.speed{grid-column:1/-1;border-top-color:var(--ball)!important;background:linear-gradient(120deg,#ff2e8a,#ff7a3d)!important;border-color:var(--sh)!important;box-shadow:4px 4px 0 var(--sh)}.stat.speed b,.stat.speed span,.stat.speed small{color:#fff}.stat.speed b{font-size:44px}
+.stat small{display:block;font-size:12px;color:var(--mut);line-height:1.3}
+#faults button.auto{border-style:dashed;border-color:var(--clay)}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px;display:none}.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--clay),var(--teal))}
+</style>
+<section class="panel" id="p-break">
+<h2>Break down the mechanics</h2>
+<div id="noVid" class="empty">No video yet. <br><button data-go="film" style="margin-top:10px">Film or choose a pitch</button></div>
+<div id="vidArea" hidden>
+<div class="vbox" id="vbox"><video id="vid" playsinline muted preload="auto"></video><canvas id="ov"></canvas></div>
+<div class="ctl">
+<input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Scrub video">
+<button id="back" aria-label="Back one frame">◀ 1f</button><button id="play">▶ Play</button><button id="fwd" aria-label="Forward one frame">1f ▶</button>
+<span class="tc" id="tc">0.00s</span>
+<select id="rate" aria-label="Playback speed"><option value="1">1×</option><option value="0.5">½×</option><option value="0.25" selected>¼×</option><option value="0.1">0.1×</option></select>
+</div>
+
+<h3>Auto analysis</h3>
+<p class="mut" id="aIntro">Tracks the pitcher's body and the ball frame by frame, right on your phone. It sets the phase marks, measures the mechanics and follows the ball.</p>
+<div class="row"><button class="pri" id="analyze">Analyze pitch</button><button id="ballCal">Tap ball to set its color</button><button id="zoneCal" hidden>Set strike zone on video</button></div>
+<div class="row mut" style="margin-top:6px"><label><input type="checkbox" id="showSk" checked style="min-height:auto"> skeleton</label><label><input type="checkbox" id="showBall" checked style="min-height:auto"> ball path</label><label><input type="checkbox" id="showWr" checked style="min-height:auto"> hand path</label></div>
+<div class="prog" id="aprog"><i></i></div>
+<p class="mut" id="astatus"></p>
+<div class="stats" id="pmetrics"></div>
+
+<h3>Phase marks</h3>
+<p class="mut">Filled in by the auto analysis, or step to each moment and tap its button. Tap a button again on the same frame to clear it.</p>
+<div class="marks" id="marks"></div>
+<div class="stats" id="tstats"></div>
+
+<h3>Motion scan</h3>
+<p class="mut">Reads every frame to find where the body moves fastest — usually the arm whip into release. Tap the graph to jump there.</p>
+<div class="row"><button id="scan">Scan motion</button><button id="toPeak" disabled>Jump to peak</button><button id="ghostBtn">Make arm-path overlay</button></div>
+<div class="prog" id="prog"><i></i></div>
+<div class="mchart" id="mchart"><svg id="msvg"></svg></div>
+<canvas id="ghost" aria-label="Multi-exposure overlay of the pitching motion"></canvas>
+<p class="mut" id="ghostNote" hidden>Multi-exposure from the 12 o'clock mark to the follow-through: earlier frames are cooler, the release frame is shown solid. Look for a circle that stays tight to the body and on line with the plate.</p>
+
+<h3>Measure angles</h3>
+<div class="row"><select id="alabel" aria-label="What you're measuring"><option>Stride / leg split</option><option>Trunk lean at release</option><option>Arm at release (vs. hip)</option><option>Drive-leg knee</option><option>Elbow</option><option>Other</option></select><button id="measure">Tap 3 points</button><button id="aclear">Clear</button></div>
+<p class="mut" id="ahint">Tap the end, the joint (vertex), then the other end on the paused frame.</p>
+<ul class="alist" id="alist"></ul>
+
+<h3>What did you see?</h3>
+<div class="chips" id="faults"></div>
+<div class="row" style="margin-top:16px"><button class="pri" data-go="result" style="flex:1">Next: score the result →</button></div>
+</div>
+</section>
+
+<style>
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:640px){.res{grid-template-columns:1fr}}
+.verdict{border-radius:18px;padding:16px 18px;color:#fff;background:var(--mut);box-shadow:4px 4px 0 var(--sh)}
+.verdict b{font:700 40px/1 "Saira Condensed",sans-serif;display:block}
+.v-hit{background:linear-gradient(120deg,#00b894,#00c2b2)}.v-close{background:linear-gradient(120deg,#ff9a1f,#ffb703);color:#2a1838}.v-miss{background:linear-gradient(120deg,#ec2f3b,#ff2e8a)}
+.cues{padding-left:18px}.cues li{margin:8px 0}
+textarea{width:100%;min-height:70px}
+</style>
+<section class="panel" id="p-result">
+<h2>Did it hit the spot?</h2>
+<div class="res">
+<div>
+<p class="mut" id="resGoal"></p>
+<svg class="zone" id="zoneR" viewBox="-6 -6 262 300" role="img" aria-label="Tap where the ball crossed"></svg>
+<p class="mut" style="text-align:center">Tap where the ball actually crossed. Yellow is the target.</p>
+</div>
+<div>
+<h3 style="margin-top:0">Did it move like it should?</h3>
+<p class="mut" id="moveQ"></p>
+<div class="row" id="move"><button data-m="yes">Yes</button><button data-m="some">Some</button><button data-m="no">No</button></div>
+<div id="verdictBox" style="margin-top:16px"></div>
+<h3>Radar gun reading</h3><div class="row"><input id="radar" type="number" inputmode="decimal" min="10" max="90" step="0.1" placeholder="mph (optional — overrides camera)" style="flex:1"></div>
+<h3>Notes</h3>
+<textarea id="notes" placeholder="How it felt, catcher feedback, speed…"></textarea>
+<div class="row" style="margin-top:12px"><button class="pri" id="savePitch" style="flex:1" disabled>Save pitch</button></div>
+<div class="row" id="after" hidden style="margin-top:10px"><button id="again" style="flex:1">Same goal again</button><button data-go="setup" style="flex:1">New goal</button></div>
+</div></div>
+</section>
+
+<style>
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:640px){.sgrid{grid-template-columns:1fr}}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right;white-space:nowrap}
+.plist{list-style:none;padding:0;margin:0}.plist li{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+.plist img,.plist .ph{width:56px;height:56px;object-fit:cover;border-radius:12px;border:2px solid var(--clay);background:var(--pan);flex:none}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.tag{font-size:12px;background:var(--ball);color:#2a1838;border-radius:6px;padding:1px 6px;margin-left:4px}
+</style>
+<section class="panel" id="p-session">
+<h2 id="sessTitle">Session</h2>
+<p class="mut" id="sampleNote" hidden>Sample pitches are shown so you can see how this looks — “Clear session” removes them.</p>
+<div class="kpis" id="kpis"></div>
+<div class="sgrid" style="margin-top:16px">
+<div><h3 style="margin-top:0">Where pitches went</h3>
+<svg class="zone" id="zoneS" viewBox="-6 -6 262 300" role="img" aria-label="Pitch locations chart"></svg>
+<p class="mut"><span class="dot" style="background:var(--ok)"></span>on target <span class="dot" style="background:var(--warn)"></span>close <span class="dot" style="background:var(--red)"></span>missed · lines run from the target</p>
+<p id="tendency"></p></div>
+<div><h3 style="margin-top:0">By pitch type</h3>
+<div class="scroll"><table id="byType"></table></div>
+<h3>Pitch speed</h3><p id="spdTxt"></p><div class="mchart" style="height:170px;cursor:default"><svg id="spdChart"></svg></div><p class="mut" id="spdLegend"></p>
+<h3>Timing vs. accuracy</h3><p id="timingCmp" class="mut"></p>
+<div class="scroll"><table id="mechCmp"></table></div><div style="height:12px"></div>
+<div class="row"><button id="dlCsv">Download CSV</button><button id="copyCsv">Copy as CSV</button><button id="clearAll">Clear session</button></div>
+<p class="mut" id="copyMsg"></p></div>
+</div>
+<h3>Pitch log</h3>
+<ul class="plist" id="plist"></ul>
+</section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IN=17/3; // inches per zone cell (plate is 17in, 3 cells)
+const TYPES=[['Fastball','Straight, max speed'],['Drop','Breaks down late'],['Rise','Stays up / climbs'],['Curve','Breaks glove side'],['Screw','Breaks arm side'],['Change-up','Fastball arm, slower ball'],['Drop-curve','Down + glove side'],['Rise-curve','Up + glove side']];
+const MOVEFIX={'Fastball':'If it ran or sank, check for a clean, straight-through release and that hips/shoulders finish square to the plate.','Drop':'A flat drop usually means the hand isn\'t on top of the ball at release or the release is late — check stride length and getting out over the front side.','Rise':'A rise that won\'t climb often comes from not getting the hand under the ball (backspin), dropping the back shoulder, or releasing early.','Curve':'A flat curve usually needs more side-spin — hand working around the side of the ball — and a stride slightly across the power line.','Screw':'A screw that won\'t break usually needs the hand turning over toward the arm side through release and a slightly open stride.','Change-up':'Keep arm speed the same as the fastball — the speed drop should come from grip and release, not from slowing the arm (hitters read that).','Drop-curve':'Check spin axis: the hand should be on top and around the side of the ball; late release tends to flatten both breaks.','Rise-curve':'Check that the hand stays under and around the ball and that the stride isn\'t landing too open.'};
+const MARKS=[['top','12 o\'clock'],['plant','Foot plants'],['release','Release'],['arrive','Ball at glove'],['finish','Follow-thru']];
+const FAULTS=['Stride off the power line','Leaning forward at release','Leaning back at release','Arm circle drifts away from body','Release before the hip (early)','Release past the hip (late)','Drive leg drags / no push','Glove arm flies open','Hips open too early','Head moves off target','Stride too short','Stride too long'];
+const COLS=['catcher\'s left','middle','catcher\'s right'],ROWS=['high','middle','low'];
+let S,log;
+const blank=()=>({hand:S?.hand||'R',name:S?.name||'',type:S?.type||'Fastball',target:S?.target||{c:2,r:3},marks:{},angles:[],faults:[],actual:null,move:null,notes:''});
+S=blank();
+try{log=JSON.parse(localStorage.getItem('pitchlab.v1'))}catch(e){}
+try{const p=JSON.parse(localStorage.getItem('pitchlab.prefs'));if(p)Object.assign(S,p)}catch(e){}
+if(Array.isArray(log)&&log.length&&log.every(p=>p.sample)&&!log.some(p=>p.mph))log=null;
+if(!Array.isArray(log))log=[
+{type:'Drop',hand:'R',target:{c:1,r:3},actual:{x:1.4,y:3.6},move:'yes',mph:46.5,mphM:'timing',timing:{circle:.16,plantRel:.02},sample:1},
+{type:'Drop',hand:'R',target:{c:1,r:3},actual:{x:1.7,y:2.4},move:'no',mph:45.8,mphM:'timing',timing:{circle:.17,plantRel:.09},faults:['Release past the hip (late)'],sample:1},
+{type:'Fastball',hand:'R',target:{c:3,r:3},actual:{x:3.3,y:3.5},move:'yes',mph:48.2,mphM:'timing',timing:{circle:.15,plantRel:.03},sample:1},
+{type:'Fastball',hand:'R',target:{c:3,r:3},actual:{x:2.4,y:3.2},move:'yes',mph:47.6,mphM:'timing',timing:{circle:.15,plantRel:.05},sample:1},
+{type:'Change-up',hand:'R',target:{c:2,r:3},actual:{x:2.2,y:3.9},move:'some',mph:38.9,mphM:'timing',timing:{circle:.19,plantRel:.04},sample:1},
+{type:'Rise',hand:'R',target:{c:2,r:1},actual:{x:2.6,y:2.3},move:'no',mph:46.1,mphM:'timing',timing:{circle:.16,plantRel:.01},faults:['Leaning forward at release'],sample:1}];
+const save=()=>{try{localStorage.setItem('pitchlab.v1',JSON.stringify(log));localStorage.setItem('pitchlab.prefs',JSON.stringify({hand:S.hand,name:S.name,type:S.type,target:S.target}))}catch(e){}};
+
+/* ---------- navigation ---------- */
+function go(n){$$('.panel').forEach(p=>p.classList.toggle('show',p.id==='p-'+n));$$('#tabs button').forEach(b=>b.classList.toggle('act',b.dataset.go===n));
+if(n==='film')$('#filmGoal').textContent='Goal: '+goalText();
+if(n==='break')sizeOv();
+if(n==='result')renderResult();
+if(n==='session')renderSession();
+window.scrollTo(0,0)}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
+
+/* ---------- zone ---------- */
+const cellName=(c,r)=>(c<1||c>3||r<1||r>3)?'off the plate — '+(r<1?'up ':r>3?'down ':'')+(c<1?'left':c>3?'right':'').trim():(ROWS[r-1]+', '+COLS[c-1]);
+const goalText=()=>S.type+' · '+cellName(S.target.c,S.target.r);
+function zoneBase(){let h='';for(let r=0;r<5;r++)for(let c=0;c<5;c++){const inn=c>0&&c<4&&r>0&&r<4;h+=`<rect class="cell${inn?' in':''}" data-c="${c}" data-r="${r}" x="${c*50}" y="${r*50}" width="50" height="50"/>`}
+return h+`<rect x="50" y="50" width="150" height="150" fill="none" stroke="var(--ink)" stroke-width="3"/><path d="M75 262h100v12l-50 18-50-18z" style="fill:light-dark(#fff,#2b1c3c);stroke:var(--ink)" stroke-width="2"/><text x="125" y="-0" font-size="0"></text>`}
+function drawTarget(){const z=$('#zoneT');z.innerHTML=zoneBase();z.querySelector(`[data-c="${S.target.c}"][data-r="${S.target.r}"]`).classList.add('tgt');
+$('#goalTxt').textContent=goalText();$('#goalMove').textContent=TYPES.find(t=>t[0]===S.type)[1]}
+$('#zoneT').addEventListener('click',e=>{const c=e.target.closest('rect[data-c]');if(!c)return;S.target={c:+c.dataset.c,r:+c.dataset.r};save();drawTarget()});
+$('#types').innerHTML=TYPES.map(t=>`<button class="chip" data-t="${t[0]}">${t[0]}<small>${t[1]}</small></button>`).join('');
+$('#types').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;S.type=b.dataset.t;save();paintSetup()});
+$$('[data-hand]').forEach(b=>b.onclick=()=>{S.hand=b.dataset.hand;save();paintSetup()});
+$('#pname').oninput=e=>{S.name=e.target.value;save()};
+function paintSetup(){$$('#types button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.type));$$('[data-hand]').forEach(b=>b.classList.toggle('on',b.dataset.hand===S.hand));$('#pname').value=S.name||'';drawTarget()}
+
+/* ---------- video ---------- */
+const vid=$('#vid'),ov=$('#ov'),ox=ov.getContext('2d');let FPS=30,url=null,motion=null,measuring=false,cur=[];
+function loadFile(f){if(!f)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);S.marks={};S.angles=[];motion=null;resetAnalysis();$('#ghost').style.display='none';$('#ghostNote').hidden=true;
+$('#loadMsg').textContent='Loading…';vid.src=url;vid.load()}
+$('#rec').onchange=e=>loadFile(e.target.files[0]);$('#pick').onchange=e=>loadFile(e.target.files[0]);
+vid.addEventListener('loadedmetadata',()=>{$('#vbox').style.setProperty('--ar',vid.videoWidth/vid.videoHeight);$('#vbox').style.aspectRatio=vid.videoWidth+'/'+vid.videoHeight;
+$('#noVid').hidden=true;$('#vidArea').hidden=false;$('#loadMsg').textContent='';vid.playbackRate=+$('#rate').value;vid.currentTime=0.001;go('break');paintMarks();drawMotion();paintAngles()});
+vid.addEventListener('error',()=>$('#loadMsg').textContent='That video format couldn\'t be opened in this browser. Try recording again or a different clip.');
+const fmt=t=>(t??0).toFixed(2)+'s';
+vid.addEventListener('timeupdate',tick);vid.addEventListener('seeked',tick);
+function tick(){if(!vid.duration)return;$('#tc').textContent=fmt(vid.currentTime);$('#scrub').value=Math.round(vid.currentTime/vid.duration*1000);drawOv()}
+$('#scrub').oninput=e=>{vid.pause();vid.currentTime=e.target.value/1000*vid.duration};
+$('#play').onclick=()=>{vid.paused?vid.play().catch(()=>{}):vid.pause()};
+vid.onplay=()=>$('#play').textContent='❚❚ Pause';vid.onpause=()=>$('#play').textContent='▶ Play';
+$('#back').onclick=()=>{vid.pause();vid.currentTime=Math.max(0,vid.currentTime-1/FPS)};
+$('#fwd').onclick=()=>{vid.pause();vid.currentTime=Math.min(vid.duration,vid.currentTime+1/FPS)};
+$('#rate').onchange=e=>vid.playbackRate=+e.target.value;
+function seek(t){return new Promise(r=>{let done=false;const fin=()=>{if(done)return;done=true;vid.removeEventListener('seeked',fin);r()};vid.addEventListener('seeked',fin);setTimeout(fin,900);vid.currentTime=Math.min(Math.max(t,0),vid.duration-0.01)})}
+
+/* ---------- marks & timing ---------- */
+$('#marks').innerHTML=MARKS.map(m=>`<button data-k="${m[0]}">${m[1]}<span id="mk-${m[0]}">not set</span></button>`).join('');
+$('#marks').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||!vid.duration)return;const k=b.dataset.k;
+if(S.marks[k]!=null&&Math.abs(S.marks[k]-vid.currentTime)<0.005)delete S.marks[k];else S.marks[k]=+vid.currentTime.toFixed(3);paintMarks();drawMotion()});
+function timing(m=S.marks){const d=(a,b)=>m[a]!=null&&m[b]!=null?+(m[b]-m[a]).toFixed(3):null;return{circle:d('top','release'),plantRel:d('plant','release'),follow:d('release','finish'),flight:d('release','arrive')}}
+function speedEst(){const out=[],M=ANA.metrics||{},vfps=FPS*P.slo;
+if(S.radar>0)return{mph:+S.radar,method:'radar',pm:0,parts:[{mph:+S.radar,method:'radar gun'}]};
+const t=timing();if(t.flight>0.05){const fl=t.flight/P.slo,strideFt=M.stride!=null?M.stride/100*P.heightIn/12:3,ft=P.dist-strideFt,mph=ft/fl*0.6818,pm=mph*(1/vfps)/fl;if(mph>15&&mph<90)out.push({mph,pm,method:'release → glove timing'})}
+if(M.mph>15&&M.mph<90)out.push({mph:M.mph,pm:M.mph*(vfps>=100?.05:.1),method:'ball tracking'});
+if(!out.length)return null;const w=out.map(o=>1/Math.max(o.pm,.5)**2),sw=w.reduce((a,b)=>a+b,0),mph=out.reduce((a,o,i)=>a+o.mph*w[i],0)/sw,pm=Math.sqrt(1/sw);
+return{mph,pm,method:out.length>1?'combined':out[0].method,parts:out}}
+function paintMarks(){MARKS.forEach(([k])=>{$('#mk-'+k).textContent=S.marks[k]!=null?fmt(S.marks[k]):'not set';$(`[data-k="${k}"]`).classList.toggle('set',S.marks[k]!=null)});
+const t=timing(),v=x=>x==null?'—':x.toFixed(2)+'s';
+const se=speedEst();
+$('#tstats').innerHTML=`<div class="stat speed"><b>${se?se.mph.toFixed(1)+' mph':'—'}</b><span>Pitch speed${se&&se.pm?` (± ${Math.max(1,Math.round(se.pm))} mph)`:''}</span><small>${se?se.parts.map(p=>p.method+' '+p.mph.toFixed(1)).join(' · '):'Mark release + ball at glove, or analyze a side view'}</small></div><div class="stat"><b>${v(t.flight)}</b><span>release → glove</span></div>`+`<div class="stat"><b>${v(t.circle)}</b><span>12 o'clock → release</span></div><div class="stat"><b>${v(t.plantRel)}</b><span>foot plant → release</span></div><div class="stat"><b>${v(t.follow)}</b><span>release → follow-thru</span></div>`}
+
+/* ---------- motion scan ---------- */
+function frameData(cv,cx,w,h){cx.drawImage(vid,0,0,w,h);return cx.getImageData(0,0,w,h).data}
+$('#scan').onclick=async()=>{if(!vid.duration)return;vid.pause();const dur=Math.min(vid.duration,10),n=Math.min(240,Math.max(30,Math.round(dur*30))),step=dur/n;
+const w=96,h=Math.max(8,Math.round(96*vid.videoHeight/vid.videoWidth)),cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d',{willReadFrequently:true});
+const pr=$('#prog'),bar=pr.firstElementChild;pr.style.display='block';$('#scan').disabled=true;let prev=null;const e=[];
+for(let i=0;i<=n;i++){await seek(i*step);const d=frameData(cv,cx,w,h);let s=0;if(prev)for(let p=0;p<d.length;p+=4){const a=(d[p]+d[p+1]+d[p+2])/3,b=(prev[p]+prev[p+1]+prev[p+2])/3;if(Math.abs(a-b)>22)s++}
+e.push({t:i*step,v:prev?s/(w*h):0});prev=d;bar.style.width=(i/n*100)+'%'}
+FPS=Math.max(24,Math.min(240,Math.round(1/step)));if(FPS<30)FPS=30;
+const pk=e.reduce((a,b)=>b.v>a.v?b:a,e[0]);motion={pts:e,peak:pk.t};pr.style.display='none';$('#scan').disabled=false;$('#toPeak').disabled=false;drawMotion();await seek(pk.t)};
+$('#toPeak').onclick=()=>{if(motion){vid.pause();vid.currentTime=motion.peak}};
+const msvg=$('#msvg');
+function drawMotion(){const W=msvg.clientWidth||300,H=msvg.clientHeight||110;if(!motion){msvg.innerHTML=`<text x="${W/2}" y="${H/2+5}" text-anchor="middle" font-size="14" fill="var(--mut)">Run a scan to see the motion curve</text>`;return}
+const P=motion.pts,mx=Math.max(...P.map(p=>p.v))||1,T=P[P.length-1].t||1,X=t=>t/T*(W-16)+8,Y=v=>H-10-v/mx*(H-26);
+let path=P.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+' '+Y(p.v).toFixed(1)).join('');
+let mk=MARKS.filter(([k])=>S.marks[k]!=null).map(([k,l])=>`<line x1="${X(S.marks[k])}" x2="${X(S.marks[k])}" y1="4" y2="${H}" stroke="var(--clay2)" stroke-width="1.5"/>${W>420?`<text x="${X(S.marks[k])+3}" y="14" font-size="11" fill="var(--clay2)">${l}</text>`:''}`).join('');
+msvg.innerHTML=`<path d="${path}L${X(T)} ${H-10}L8 ${H-10}z" fill="var(--clay)" opacity=".18"/><path d="${path}" fill="none" stroke="var(--clay)" stroke-width="2"/>${mk}<circle cx="${X(motion.peak)}" cy="${Y(mx)}" r="5" fill="var(--ball)" stroke="var(--ink)"/><text x="${Math.min(X(motion.peak)+8,W-60)}" y="${Y(mx)+16}" font-size="12" fill="var(--ink)">peak ${fmt(motion.peak)}</text>`}
+const mo=new ResizeObserver(drawMotion);mo.observe(msvg);
+$('#mchart').onclick=e=>{if(!motion)return;const r=msvg.getBoundingClientRect(),T=motion.pts[motion.pts.length-1].t;vid.pause();vid.currentTime=Math.max(0,Math.min(T,(e.clientX-r.left-8)/(r.width-16)*T))};
+
+/* ---------- arm path overlay ---------- */
+$('#ghostBtn').onclick=async()=>{if(!vid.duration)return;vid.pause();const ref=S.marks.release??motion?.peak;
+let a=S.marks.top??(ref!=null?ref-0.35:0),b=S.marks.finish??(ref!=null?ref+0.25:Math.min(vid.duration,1));if(b<=a)b=a+0.5;
+const sc=Math.min(1,720/vid.videoWidth),w=Math.round(vid.videoWidth*sc),h=Math.round(vid.videoHeight*sc),g=$('#ghost');g.width=w;g.height=h;const gx=g.getContext('2d',{willReadFrequently:true});
+const tmp=document.createElement('canvas');tmp.width=w;tmp.height=h;const tx=tmp.getContext('2d',{willReadFrequently:true});
+$('#ghostBtn').disabled=true;$('#ghostBtn').textContent='Building…';
+await seek(Math.max(0,a-0.3));const bg=frameData(tmp,tx,w,h).slice();await seek(a);gx.drawImage(vid,0,0,w,h);const out=gx.getImageData(0,0,w,h),o=out.data;
+const N=12,times=[...Array(N)].map((_,i)=>a+(b-a)*i/(N-1));if(ref!=null&&ref>a&&ref<b)times.push(ref);
+for(let i=0;i<times.length;i++){await seek(times[i]);const d=frameData(tmp,tx,w,h),isRel=i===N,k=i/(N-1),tint=isRel?null:[255*k,120+60*(1-k),255*(1-k)];
+for(let p=0;p<d.length;p+=4){const df=Math.abs(d[p]-bg[p])+Math.abs(d[p+1]-bg[p+1])+Math.abs(d[p+2]-bg[p+2]);if(df>70){if(isRel){o[p]=d[p];o[p+1]=d[p+1];o[p+2]=d[p+2]}else{o[p]=d[p]*.55+tint[0]*.45;o[p+1]=d[p+1]*.55+tint[1]*.45;o[p+2]=d[p+2]*.55+tint[2]*.45}}}}
+gx.putImageData(out,0,0);if(ANA.frames)drawAnalysis(gx,w,h,b+1,Math.max(1,w/400));g.style.display='block';$('#ghostNote').hidden=false;$('#ghostBtn').disabled=false;$('#ghostBtn').textContent='Rebuild arm-path overlay';await seek(ref??a)};
+
+/* ---------- angles ---------- */
+function sizeOv(){const r=ov.getBoundingClientRect();if(!r.width)return;ov.width=r.width*devicePixelRatio;ov.height=r.height*devicePixelRatio;drawOv()}
+const ro=new ResizeObserver(sizeOv);ro.observe(ov);
+$('#measure').onclick=()=>{measuring=!measuring;cur=[];vid.pause();$('#measure').classList.toggle('on',measuring);$('#vbox').classList.toggle('measuring',measuring);$('#measure').textContent=measuring?'Cancel':'Tap 3 points';drawOv()};
+$('#aclear').onclick=()=>{S.angles=[];cur=[];paintAngles();drawOv()};
+ov.addEventListener('pointerdown',e=>{if(!measuring&&tapMode){onTapMode(e);return}if(!measuring){vid.paused?vid.play().catch(()=>{}):vid.pause();return}const r=ov.getBoundingClientRect();cur.push({x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height});
+if(cur.length===3){const W=vid.videoWidth,H=vid.videoHeight,[p,q,s]=cur,a1=Math.atan2((p.y-q.y)*H,(p.x-q.x)*W),a2=Math.atan2((s.y-q.y)*H,(s.x-q.x)*W);let d=Math.abs(a1-a2)*180/Math.PI;if(d>180)d=360-d;
+S.angles.push({label:$('#alabel').value,deg:Math.round(d),pts:cur,t:+vid.currentTime.toFixed(3)});cur=[];measuring=false;$('#measure').classList.remove('on');$('#vbox').classList.remove('measuring');$('#measure').textContent='Tap 3 points';paintAngles()}drawOv()});
+function paintAngles(){$('#alist').innerHTML=S.angles.length?S.angles.map((a,i)=>`<li><span>${esc(a.label)} <span class="mut">@ ${fmt(a.t)}</span></span><b>${a.deg}°</b></li>`).join(''):'<li class="mut">No angles yet.</li>'}
+function drawOv(){const W=ov.width,H=ov.height;ox.clearRect(0,0,W,H);const dpr=devicePixelRatio;ox.lineWidth=3*dpr;ox.font=`600 ${15*dpr}px Barlow,sans-serif`;
+const tri=(pts,col,lab)=>{ox.strokeStyle=col;ox.fillStyle=col;ox.beginPath();pts.forEach((p,i)=>i?ox.lineTo(p.x*W,p.y*H):ox.moveTo(p.x*W,p.y*H));ox.stroke();pts.forEach(p=>{ox.beginPath();ox.arc(p.x*W,p.y*H,6*dpr,0,7);ox.fill()});
+if(lab){const q=pts[1];ox.fillStyle='rgba(0,0,0,.7)';ox.fillRect(q.x*W+10*dpr,q.y*H-22*dpr,58*dpr,24*dpr);ox.fillStyle='#e3f23b';ox.fillText(lab,q.x*W+16*dpr,q.y*H-5*dpr)}};
+drawAnalysis(ox,W,H,vid.currentTime,dpr);
+S.angles.filter(a=>Math.abs(a.t-vid.currentTime)<0.06).forEach(a=>tri(a.pts,'#e3f23b',a.deg+'°'));if(cur.length)tri(cur,'#ff6b3d')}
+
+/* ---------- faults ---------- */
+$('#faults').innerHTML=FAULTS.map(f=>`<button data-f="${esc(f)}">${esc(f)}</button>`).join('');
+$('#faults').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const f=b.dataset.f,i=S.faults.indexOf(f);i<0?S.faults.push(f):S.faults.splice(i,1);b.classList.toggle('on',i<0)});
+
+/* ---------- result ---------- */
+function grade(p){if(!p.actual)return null;const cx=p.target.c+.5,cy=p.target.r+.5,dx=p.actual.x-cx,dy=p.actual.y-cy,inches=Math.hypot(dx,dy)*IN;
+const inCell=Math.floor(p.actual.x)===p.target.c&&Math.floor(p.actual.y)===p.target.r,strike=p.actual.x>=1&&p.actual.x<=4&&p.actual.y>=1&&p.actual.y<=4;
+const v=inCell?'hit':inches<=7?'close':'miss';return{dx,dy,inches,v,strike,arm:p.hand==='R'?-dx:dx,high:-dy}}
+function cues(p,g){const c=[],ins=x=>Math.round(Math.abs(x)*IN)+' in';
+if(g.v==='hit')c.push('Location goal met. Note what felt right and repeat it.');
+if(g.high>.45)c.push(`Missed up (~${ins(g.high)}): common causes are releasing past the hip (late), leaning back at release, or not getting on top of the ball.`);
+if(g.high<-.45)c.push(`Missed down (~${ins(g.high)}): common causes are releasing before the hip (early), lunging forward over the stride, or an over-long stride.`);
+if(g.arm>.45)c.push(`Missed arm side (~${ins(g.arm)}): often hips opening too early, the stride foot landing open, or the arm circle drifting away from the body.`);
+if(g.arm<-.45)c.push(`Missed glove side (~${ins(g.arm)}): often the stride landing across the power line (closed) or the arm crossing the body at release.`);
+if(p.move&&p.move!=='yes')c.push(MOVEFIX[p.type]);
+if(p.faults?.length)c.push('You flagged on video: '+p.faults.join(', ').toLowerCase()+'. Fix the first one in the chain (stride and lower half) before chasing release issues.');
+return c}
+function zoneR(){const z=$('#zoneR');let h=zoneBase();const t=S.target;h+=`<rect x="${t.c*50+4}" y="${t.r*50+4}" width="42" height="42" rx="6" fill="var(--ball)" opacity=".9"/>`;
+if(S.actual){const g=grade(S),col=g.v==='hit'?'var(--ok)':g.v==='close'?'var(--warn)':'var(--red)',ax=S.actual.x*50,ay=S.actual.y*50;
+h+=`<line x1="${t.c*50+25}" y1="${t.r*50+25}" x2="${ax}" y2="${ay}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 4"/><circle cx="${ax}" cy="${ay}" r="11" fill="#fff" stroke="${col}" stroke-width="4"/><path d="M${ax-6} ${ay-7}q4 7 0 14M${ax+6} ${ay-7}q-4 7 0 14" stroke="var(--red)" fill="none" stroke-width="1.5"/>`}z.innerHTML=h}
+$('#zoneR').addEventListener('click',e=>{const z=$('#zoneR'),pt=z.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(z.getScreenCTM().inverse());
+S.actual={x:+Math.max(-.1,Math.min(5.1,q.x/50)).toFixed(2),y:+Math.max(-.1,Math.min(5.1,q.y/50)).toFixed(2)};S.autoLoc=false;renderResult()});
+$('#move').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;S.move=b.dataset.m;renderResult()});
+$('#notes').oninput=e=>S.notes=e.target.value;$('#radar').oninput=e=>{S.radar=+e.target.value||null;renderResult()};
+function renderResult(){$('#resGoal').textContent='Goal: '+goalText();$('#moveQ').textContent=S.type+': '+TYPES.find(t=>t[0]===S.type)[1].toLowerCase()+'.';
+$$('#move button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.move));zoneR();$('#notes').value=S.notes;if(document.activeElement!==$('#radar'))$('#radar').value=S.radar||'';
+const g=grade(S);$('#savePitch').disabled=!g;if(!g){$('#verdictBox').innerHTML='<div class="empty">Tap the zone where the ball crossed.</div>';return}
+const lab={hit:'On target',close:'Close',miss:'Missed spot'}[g.v],goalMet=g.v==='hit'&&S.move!=='no';
+$('#verdictBox').innerHTML=(S.autoLoc?'<p class="mut">Location auto-detected from the ball track — tap the zone to correct it.</p>':'')+`<div class="verdict v-${g.v}"><b>${lab}</b>${(()=>{const se=speedEst();return se?`<span style="font:800 22px 'Saira Condensed',sans-serif">${se.mph.toFixed(1)} mph</span><br>`:''})()}${Math.round(g.inches)} in from the spot · ${g.strike?'strike':'ball'}${S.move?' · movement: '+S.move:''}<br><strong>${goalMet?'Goal achieved ✓':'Goal not achieved'}</strong></div><ul class="cues">${cues(S,g).map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`}
+function thumb(){try{if(!vid.videoWidth)return null;const c=document.createElement('canvas'),w=160;c.width=w;c.height=Math.round(w*vid.videoHeight/vid.videoWidth);c.getContext('2d').drawImage(vid,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}catch(e){return null}}
+$('#savePitch').onclick=async()=>{if(!S.actual)return;if(vid.duration&&S.marks.release!=null)await seek(S.marks.release);
+const d=new Date();log.push({type:S.type,hand:S.hand,name:S.name,target:{...S.target},actual:{...S.actual},move:S.move,faults:[...S.faults],angles:S.angles.map(a=>({label:a.label,deg:a.deg})),...(()=>{const se=speedEst();return se?{mph:+se.mph.toFixed(1),mphM:se.method}:{}})(),timing:timing(),m:ANA.metrics?{...ANA.metrics}:null,view:P.view,notes:S.notes,img:thumb(),date:d.toLocaleDateString()+' '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})});
+save();$('#savePitch').disabled=true;$('#savePitch').textContent='Saved ✓';$('#after').hidden=false};
+function resetPitch(){const keep={hand:S.hand,name:S.name,type:S.type,target:S.target};S=Object.assign(blank(),keep);$$('#faults button').forEach(b=>b.classList.remove('on'));$('#savePitch').textContent='Save pitch';$('#after').hidden=true;
+if(url){URL.revokeObjectURL(url);url=null}vid.removeAttribute('src');vid.load();$('#vidArea').hidden=true;$('#noVid').hidden=false;motion=null;resetAnalysis();$('#rec').value='';$('#pick').value='';paintMarks();paintAngles()}
+$('#again').onclick=()=>{resetPitch();go('film')};
+$('#after').querySelector('[data-go="setup"]').addEventListener('click',resetPitch);
+
+/* ---------- speed trend ---------- */
+const TCOL={'Fastball':'#ff2e8a','Drop':'#00c2b2','Rise':'#8b5cf6','Curve':'#ff9a1f','Screw':'#3b82f6','Change-up':'#e6c800','Drop-curve':'#14b8a6','Rise-curve':'#d946ef'};
+function renderSpeed(by){const pts=log.filter(p=>p.mph>0),svg=$('#spdChart'),avg=k=>by[k]&&by[k].sp.length?by[k].sp.reduce((a,c)=>a+c,0)/by[k].sp.length:null;
+const fb=avg('Fastball'),ch=avg('Change-up');let t='';if(pts.length){const all=pts.map(p=>p.mph);t=`Average ${(all.reduce((a,b)=>a+b,0)/all.length).toFixed(1)} mph · top ${Math.max(...all).toFixed(1)} mph over ${pts.length} pitch${pts.length>1?'es':''}.`;
+if(fb&&ch)t+=` Change-up is ${(fb-ch).toFixed(1)} mph (${Math.round((fb-ch)/fb*100)}%) slower than the fastball — a bigger gap fools hitters more.`;
+if(pts.length>=6){const h=Math.floor(pts.length/2),a=pts.slice(0,h).map(p=>p.mph),b=pts.slice(-h).map(p=>p.mph),d=b.reduce((x,y)=>x+y,0)/h-a.reduce((x,y)=>x+y,0)/h;t+=` Recent pitches are ${Math.abs(d)<.5?'holding steady':(d>0?'up ':'down ')+Math.abs(d).toFixed(1)+' mph'} vs. earlier ones${d<-1.5?' — watch for fatigue.':'.'}`}}
+else t='No speeds yet. Mark release and “ball at glove”, analyze a side view, or type in a radar reading.';$('#spdTxt').textContent=t;
+const types=[...new Set(pts.map(p=>p.type))];$('#spdLegend').innerHTML=types.map(k=>`<span class="dot" style="background:${TCOL[k]||'#888'}"></span>${esc(k)} `).join('&nbsp; ');
+const draw=()=>{const W=svg.clientWidth||300,H=svg.clientHeight||170;if(!pts.length){svg.innerHTML='';return}const v=pts.map(p=>p.mph),lo=Math.floor(Math.min(...v)-2),hi=Math.ceil(Math.max(...v)+2),X=i=>36+(pts.length<2?(W-50)/2:i/(pts.length-1)*(W-50)),Y=m=>H-22-(m-lo)/(hi-lo||1)*(H-40);
+let g='';for(let k=0;k<3;k++){const m=lo+(hi-lo)*k/2;g+=`<line x1="32" x2="${W-8}" y1="${Y(m)}" y2="${Y(m)}" stroke="var(--line)"/><text x="4" y="${Y(m)+4}" font-size="11" fill="var(--mut)">${Math.round(m)}</text>`}
+g+=`<polyline points="${pts.map((p,i)=>X(i)+','+Y(p.mph)).join(' ')}" fill="none" stroke="var(--mut)" stroke-width="1.5" opacity=".5"/>`;
+g+=pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p.mph)}" r="6" fill="${TCOL[p.type]||'#888'}" stroke="var(--card)" stroke-width="2"><title>${esc(p.type)} ${p.mph} mph</title></circle>`).join('');
+g+=`<text x="${W-8}" y="${H-5}" text-anchor="end" font-size="11" fill="var(--mut)">pitch order →</text><text x="4" y="12" font-size="11" fill="var(--mut)">mph</text>`;svg.innerHTML=g};
+draw();if(!svg._ro){svg._ro=new ResizeObserver(draw);svg._ro.observe(svg)}else svg._draw=draw;svg._ro.disconnect();svg._ro=new ResizeObserver(draw);svg._ro.observe(svg)}
+
+/* ---------- session ---------- */
+function renderSession(){const G=log.map(p=>({p,g:grade(p)})).filter(x=>x.g),n=G.length,hit=G.filter(x=>x.g.v==='hit').length,close=G.filter(x=>x.g.v==='close').length,str=G.filter(x=>x.g.strike).length,pct=x=>n?Math.round(x/n*100)+'%':'—';
+$('#sampleNote').hidden=!log.some(p=>p.sample);$('#sessTitle').textContent=n?`Session: ${hit} of ${n} on target`:'Session';
+$('#kpis').innerHTML=`<div class="stat"><b>${pct(hit)}</b><span>hit the spot</span></div><div class="stat"><b>${pct(hit+close)}</b><span>within ~7 in</span></div><div class="stat"><b>${pct(str)}</b><span>strikes</span></div>`;
+let h=zoneBase();G.forEach(({p,g})=>{const col=g.v==='hit'?'var(--ok)':g.v==='close'?'var(--warn)':'var(--red)';h+=`<line x1="${p.target.c*50+25}" y1="${p.target.r*50+25}" x2="${p.actual.x*50}" y2="${p.actual.y*50}" stroke="${col}" stroke-width="1.5" opacity=".6"/><circle cx="${p.actual.x*50}" cy="${p.actual.y*50}" r="7" fill="${col}" stroke="#fff" stroke-width="1.5"/>`});$('#zoneS').innerHTML=h;
+const av=k=>n?G.reduce((s,x)=>s+x.g[k],0)/n:0,ah=av('high'),aa=av('arm');
+$('#tendency').textContent=n<3?'Log a few more pitches to see a tendency.':`Average miss: ${Math.abs(ah*IN)<1.5?'level':Math.round(Math.abs(ah*IN))+' in '+(ah>0?'high':'low')}, ${Math.abs(aa*IN)<1.5?'centered':Math.round(Math.abs(aa*IN))+' in to the '+(aa>0?'arm side':'glove side')}.`;
+const by={};G.forEach(({p,g})=>{const b=by[p.type]??={n:0,hit:0,mv:0,mn:0,d:0,sp:[]};if(p.mph)b.sp.push(p.mph);b.n++;b.d+=g.inches;if(g.v==='hit')b.hit++;if(p.move){b.mn++;if(p.move==='yes')b.mv++}});
+$('#byType').innerHTML='<tr><th>Pitch</th><th class="n">Thrown</th><th class="n">On spot</th><th class="n">Avg miss</th><th class="n">Moved</th><th class="n">Avg mph</th><th class="n">Top</th></tr>'+Object.entries(by).map(([k,b])=>`<tr><td>${esc(k)}</td><td class="n">${b.n}</td><td class="n">${Math.round(b.hit/b.n*100)}%</td><td class="n">${(b.d/b.n).toFixed(1)} in</td><td class="n">${b.mn?Math.round(b.mv/b.mn*100)+'%':'—'}</td><td class="n">${b.sp.length?(b.sp.reduce((a,c)=>a+c,0)/b.sp.length).toFixed(1):'—'}</td><td class="n">${b.sp.length?Math.max(...b.sp).toFixed(1):'—'}</td></tr>`).join('');
+renderSpeed(by);
+const tm=(arr,k)=>{const v=arr.map(x=>x.p.timing?.[k]).filter(x=>x!=null);return v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(2)+'s':null};
+const on=G.filter(x=>x.g.v==='hit'),off=G.filter(x=>x.g.v!=='hit'),a1=tm(on,'plantRel'),a2=tm(off,'plantRel'),c1=tm(on,'circle'),c2=tm(off,'circle');
+$('#timingCmp').textContent=(a1&&a2)||(c1&&c2)?`On-target pitches: plant→release ${a1??'—'}, 12 o'clock→release ${c1??'—'}. Missed pitches: ${a2??'—'} and ${c2??'—'}. Consistency matters more than any single number — aim to repeat your on-target timing.`:'Mark phases on a few pitches (step 3) to compare your timing on hits vs. misses.';
+const mAvg=(arr,k)=>{const v=arr.map(x=>x.p.m?.[k]).filter(x=>x!=null&&isFinite(x));return v.length?v.reduce((a,b)=>a+b,0)/v.length:null},MK=[['lean','Trunk lean at release','°',0],['relHip','Release vs. hip','in',1],['stride','Stride','% ht',0],['mph','Speed (est.)','mph',1]];
+const mrows=MK.map(([k,l,u,dp])=>{const a=mAvg(on,k),b=mAvg(off,k);return a==null&&b==null?'':`<tr><td>${l}</td><td class="n">${a==null?'—':a.toFixed(dp)+' '+u}</td><td class="n">${b==null?'—':b.toFixed(dp)+' '+u}</td></tr>`}).join('');
+$('#mechCmp').innerHTML=mrows?'<tr><th>Auto metric</th><th class="n">On target</th><th class="n">Missed</th></tr>'+mrows:'<tr><td class="mut">Run “Analyze pitch” on a few saved pitches to compare mechanics on hits vs. misses.</td></tr>';
+$('#plist').innerHTML=log.length?log.map((p,i)=>({p,i,g:grade(p)})).reverse().map(({p,i,g})=>`<li>${p.img?`<img src="${esc(p.img)}" alt="">`:'<span class="ph"></span>'}<div style="flex:1"><b>${esc(p.type)}</b> → ${esc(cellName(p.target.c,p.target.r))}${p.sample?'<span class="tag">sample</span>':''}<br><span class="mut">${g?({hit:'On target',close:'Close',miss:'Missed'})[g.v]+' · '+Math.round(g.inches)+' in':''}${p.mph?' · '+p.mph+' mph':''}${p.move?' · moved: '+esc(p.move):''}${p.name?' · '+esc(p.name):''}${p.date?' · '+esc(p.date):''}</span></div><button data-del="${i}" aria-label="Delete pitch">✕</button></li>`).join(''):'<li class="mut">No pitches yet — call one in step 1.</li>'}
+$('#plist').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;log.splice(+b.dataset.del,1);save();renderSession()});
+let armed=false;$('#clearAll').onclick=()=>{if(!armed){armed=true;$('#clearAll').textContent='Tap again to clear';setTimeout(()=>{armed=false;$('#clearAll').textContent='Clear session'},3000);return}log=[];save();armed=false;$('#clearAll').textContent='Clear session';renderSession()};
+$('#copyCsv').onclick=async()=>{const rows=[['date','pitcher','hand','pitch','target','actual_x','actual_y','result','miss_in','strike','moved','circle_s','plant_to_release_s','mph','mph_method','faults','notes']];
+log.forEach(p=>{const g=grade(p);if(!g)return;rows.push([p.date||'',p.name||'',p.hand,p.type,cellName(p.target.c,p.target.r),p.actual.x,p.actual.y,g.v,g.inches.toFixed(1),g.strike,p.move||'',p.timing?.circle??'',p.timing?.plantRel??'',p.mph??'',p.mphM??'',(p.faults||[]).join('; '),p.notes||''])});
+const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');try{await navigator.clipboard.writeText(csv);$('#copyMsg').textContent='Copied '+(rows.length-1)+' pitches.'}catch(e){$('#copyMsg').textContent='Copy was blocked by the browser.'}};
+
+/* ---------- settings ---------- */
+const P={view:'side',heightIn:60,slo:1,dist:43,ballColor:null,zone:null};
+try{Object.assign(P,JSON.parse(localStorage.getItem('pitchlab.cfg'))||{})}catch(e){}
+const saveP=()=>{try{localStorage.setItem('pitchlab.cfg',JSON.stringify(P))}catch(e){}};
+$('#cView').value=P.view;$('#cHt').value=P.heightIn;$('#cSlo').value=P.slo;
+$('#cView').onchange=e=>{P.view=e.target.value;saveP();paintView()};$('#cHt').onchange=e=>{P.heightIn=Math.max(36,Math.min(84,+e.target.value||60));saveP();if(ANA.frames)finishAnalysis()};
+$('#cSlo').onchange=e=>{P.slo=+e.target.value;saveP();if(ANA.frames)finishAnalysis();paintMarks()};
+$('#cDist').value=P.dist;$('#cDist').onchange=e=>{P.dist=+e.target.value;saveP();paintMarks()};
+function paintView(){$('#zoneCal').hidden=P.view!=='behind';$('#aIntro').textContent=P.view==='side'?'Side view: tracks the body and the ball frame by frame, right on your phone. It sets the phase marks, measures stride, lean and release point, and estimates speed and late break.':'Behind-catcher view: tracks arm path and side lean. Set the strike zone once (tap its top-left then bottom-right corner) and the ball track fills in the pitch location automatically.'}
+paintView();
+
+/* ---------- analysis engine ---------- */
+const ANA={frames:null,chain:null,metrics:null,ph:null};let tapMode=null,zoneTaps=[],poseP=null;
+const CONN=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
+function resetAnalysis(){ANA.frames=ANA.chain=ANA.metrics=ANA.ph=null;$('#pmetrics').innerHTML='';$('#astatus').textContent='';$$('#faults button.auto').forEach(b=>b.classList.remove('auto'))}
+const simd=(()=>{try{return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]))}catch(e){return false}})(),BLOBS={};
+async function loadAssets(onp){if(typeof DecompressionStream==='undefined')throw new Error('this browser is too old for on-device tracking');const need=['pose_web.binarypb','pose_solution_packed_assets.data','pose_landmark_lite.tflite',simd?'pose_solution_simd_wasm_bin.wasm':'pose_solution_wasm_bin.wasm'];let done=0;
+for(const f of need){if(BLOBS[f])continue;const r=await fetch('mp/'+f+'.gz.txt');if(!r.ok)throw new Error('model file missing');const b64=await r.text(),bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+const buf=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();BLOBS[f]=URL.createObjectURL(new Blob([buf],{type:f.endsWith('.wasm')?'application/wasm':'application/octet-stream'}));done++;onp&&onp(done/need.length)}}
+function getPose(onp){if(poseP)return poseP;poseP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='mp/pose.js';s.onerror=()=>rej(new Error('Pose model files did not load.'));
+s.onload=async()=>{try{await loadAssets(onp);const p=new window.Pose({locateFile:f=>BLOBS[f]||('mp/'+f)});p.setOptions({modelComplexity:0,smoothLandmarks:true,enableSegmentation:false,minDetectionConfidence:.5,minTrackingConfidence:.5});let cb=null;p.onResults(r=>{if(cb){const c=cb;cb=null;c(r)}});await Promise.race([p.initialize(),new Promise((_,j)=>setTimeout(()=>j(new Error('the pose model did not start — this device may lack WebGL')),30000))]);
+res({send:img=>new Promise(r2=>{cb=r2;setTimeout(()=>{if(cb===r2){cb=null;r2(null)}},4000);p.send({image:img}).catch(()=>{if(cb===r2){cb=null;r2(null)}})}),reset:()=>{try{p.reset()}catch(e){}}})}catch(e){rej(e)}};document.head.appendChild(s)});poseP.catch(()=>poseP=null);return poseP}
+function hsv(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[h,mx?d/mx:0,mx]}
+function isBall(r,g,b){const[h,s,v]=hsv(r,g,b),c=P.ballColor;if(c){if(c[1]<.18)return s<.22&&v>=c[2]*.8;const dh=Math.min(Math.abs(h-c[0]),360-Math.abs(h-c[0]));return dh<20&&s>=c[1]*.5&&v>=c[2]*.5}return h>=45&&h<=90&&s>=.3&&v>=.42}
+function blobs(d,prev,w,h){const m=new Uint8Array(w*h);for(let i=0,p=0;i<w*h;i++,p+=4){const df=Math.abs(d[p]-prev[p])+Math.abs(d[p+1]-prev[p+1])+Math.abs(d[p+2]-prev[p+2]);if(df>40&&isBall(d[p],d[p+1],d[p+2]))m[i]=1}
+const out=[],st=[],maxA=(w*.05)**2;for(let i=0;i<m.length;i++){if(m[i]!==1)continue;let a=0,sx=0,sy=0,x0=w,x1=0,y0=h,y1=0;st.push(i);m[i]=2;
+while(st.length){const j=st.pop(),x=j%w,y=(j/w)|0;a++;sx+=x;sy+=y;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+for(const k of[j-1,j+1,j-w,j+w])if(k>=0&&k<m.length&&m[k]===1&&Math.abs(k%w-x)<=1){m[k]=2;st.push(k)}}
+const bw=x1-x0+1,bh=y1-y0+1;if(a>=2&&a<=maxA&&bw/bh<8&&bh/bw<8)out.push({x:(sx/a+.5)/w,y:(sy/a+.5)/h,a})}return out.sort((p,q)=>q.a-p.a).slice(0,6)}
+$('#analyze').onclick=async()=>{if(!vid.duration)return;vid.pause();const btn=$('#analyze'),st=$('#astatus'),pr=$('#aprog'),bar=pr.firstElementChild;btn.disabled=true;
+st.textContent='Loading the pose model (first time takes a few seconds)…';let pose=null;try{pose=await getPose(f=>st.textContent=`Loading the pose model… ${Math.round(f*100)}%`);pose.reset()}catch(e){st.textContent='Pose model unavailable here ('+e.message+') — tracking the ball only.'}
+const dur=Math.min(vid.duration,8),step=Math.max(1/60,dur/240),n=Math.floor(dur/step),bw=320,bh=Math.max(8,Math.round(bw*vid.videoHeight/vid.videoWidth));
+const cv=document.createElement('canvas');cv.width=bw;cv.height=bh;const cx=cv.getContext('2d',{willReadFrequently:true});const F=[];let prev=null,last=null;pr.style.display='block';
+for(let i=0;i<=n;i++){const t=i*step;await seek(t);await new Promise(r=>setTimeout(r,25));cx.drawImage(vid,0,0,bw,bh);const d=cx.getImageData(0,0,bw,bh).data;let dup=false;
+if(prev){let s=0;for(let p=0;p<d.length;p+=4)if(Math.abs(d[p]-prev[p])+Math.abs(d[p+1]-prev[p+1])>10)s++;dup=s<3}
+if(dup&&last){bar.style.width=(i/n*100)+'%';continue}
+const fr={t:+vid.currentTime.toFixed(4),lm:null,b:prev?blobs(d,prev,bw,bh):[]};
+if(pose){const r=await pose.send(vid);if(r&&r.poseLandmarks)fr.lm=r.poseLandmarks.map(l=>[+l.x.toFixed(4),+l.y.toFixed(4),+(l.visibility??1).toFixed(2)])}
+F.push(fr);last=fr;prev=d;bar.style.width=(i/n*100)+'%';if(i%10===0)st.textContent=`Analyzing… ${Math.round(i/n*100)}%`}
+pr.style.display='none';btn.disabled=false;btn.textContent='Re-analyze';ANA.frames=F;
+const uniq=F.length>2?(F[F.length-1].t-F[0].t)/(F.length-1):1/30;FPS=Math.max(24,Math.min(240,Math.round(1/uniq)));finishAnalysis(true)};
+
+const W_=()=>vid.videoWidth||1,H_=()=>vid.videoHeight||1;
+const pt=(f,i)=>f&&f.lm&&f.lm[i]&&f.lm[i][2]>.3?{x:f.lm[i][0]*W_(),y:f.lm[i][1]*H_()}:null;
+const near=(arr,t)=>{let b=null,bd=1e9;for(const f of arr){const d=Math.abs(f.t-t);if(d<bd){bd=d;b=f}}return b};
+const ang3=(a,b,c)=>{if(!a||!b||!c)return null;let d=Math.abs(Math.atan2(a.y-b.y,a.x-b.x)-Math.atan2(c.y-b.y,c.x-b.x))*180/Math.PI;return d>180?360-d:d};
+const mid=(a,b)=>a&&b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2}:null;
+
+function trackBall(F,wrAt,bodyW){const A=W_()/H_(),pos=c=>({X:c.x,Y:c.y/A});let best=null,bs=0;
+for(let i=0;i<F.length;i++)for(const c0 of F[i].b){const ch=[{t:F[i].t,x:c0.x,y:c0.y}];let miss=0,v=null;
+for(let j=i+1;j<F.length&&miss<=3;j++){const L=ch[ch.length-1],dt=F[j].t-L.t,lp=pos(L),px=v?lp.X+v.X*dt:lp.X,py=v?lp.Y+v.Y*dt:lp.Y,gate=v?.04+.35*Math.hypot(v.X,v.Y)*dt:.12;
+let pick=null,pd=gate;for(const c of F[j].b){const q=pos(c),d=Math.hypot(q.X-px,q.Y-py);if(d<pd){if(v){const nv={X:(q.X-lp.X)/dt,Y:(q.Y-lp.Y)/dt};if(nv.X*v.X+nv.Y*v.Y<0)continue}pd=d;pick=c}}
+if(pick){const q=pos(pick),nv={X:(q.X-lp.X)/dt,Y:(q.Y-lp.Y)/dt};v=v?{X:v.X*.5+nv.X*.5,Y:v.Y*.5+nv.Y*.5}:nv;ch.push({t:F[j].t,x:pick.x,y:pick.y});miss=0}else miss++}
+if(ch.length<4)continue;const a=pos(ch[0]),z=pos(ch[ch.length-1]),disp=Math.hypot(z.X-a.X,z.Y-a.Y);if(disp<.1)continue;
+let s=ch.length*disp;const w=wrAt&&wrAt(ch[0].t);if(w&&Math.hypot(w.x/W_()-ch[0].x,(w.y-ch[0].y*H_())/W_())<.15*(bodyW||1))s*=2.5;if(s>bs){bs=s;best=ch}}return best}
+
+function finishAnalysis(fresh){const F=ANA.frames;if(!F)return;const PF=F.filter(f=>f.lm),R=S.hand==='R';
+const T=R?{sh:12,el:14,wr:16,hip:24,kn:26,an:28}:{sh:11,el:13,wr:15,hip:23,kn:25,an:27},G=R?{sh:11,wr:15,hip:23,kn:25,an:27}:{sh:12,wr:16,hip:24,kn:26,an:28};
+let bodyH=null,dir=1,ph={};const M={};
+if(PF.length>4){bodyH=Math.max(...PF.map(f=>{const n=pt(f,0),a=mid(pt(f,27),pt(f,28));return n&&a?(a.y-n.y)/.9:0}))||null;
+const fa=PF.map(f=>pt(f,G.an)).filter(Boolean);if(fa.length>2)dir=Math.sign(fa[fa.length-1].x-fa[0].x)||1;
+const wr=PF.map(f=>({t:f.t,p:pt(f,T.wr),n:pt(f,0),h:pt(f,T.hip)})).filter(x=>x.p);
+if(wr.length>4){let top=wr.reduce((a,b)=>b.p.y<a.p.y?b:a);ph.top=top.t;
+const after=wr.filter(x=>x.t>top.t&&x.h);let rel=after.find(x=>x.p.y>x.h.y-.08*(bodyH||H_()));
+const sp=wr.map((x,i)=>i?{t:x.t,v:Math.hypot(x.p.x-wr[i-1].p.x,x.p.y-wr[i-1].p.y)/(x.t-wr[i-1].t)}:{t:x.t,v:0}),vmax=Math.max(...sp.map(s=>s.v));
+if(!rel){const pk=sp.filter(s=>s.t>top.t).reduce((a,b)=>b.v>a.v?b:a,{v:-1,t:null});rel=pk.t!=null?{t:pk.t}:null}if(rel)ph.release=rel.t;
+if(ph.release!=null){const fin=sp.find(s=>s.t>ph.release+.05&&s.v<.25*vmax);ph.finish=fin?fin.t:Math.min(vid.duration,ph.release+.3)}
+const an=PF.map(f=>({t:f.t,p:pt(f,G.an)})).filter(x=>x.p),as=an.map((x,i)=>i?{t:x.t,v:Math.abs(x.p.x-an[i-1].p.x)/(x.t-an[i-1].t)}:{t:x.t,v:0});
+if(as.length>3){const lim=ph.release!=null?ph.release+.15:1e9,cand=as.filter(s=>s.t<=lim),mx=cand.reduce((a,b)=>b.v>a.v?b:a,{v:0,t:0});const pl=cand.find(s=>s.t>mx.t&&s.v<.2*mx.v);if(pl&&mx.v>0)ph.plant=pl.t}}}
+const wrAt=PF.length?t=>pt(near(PF,t),T.wr):null,bodyW=bodyH?bodyH/H_():null;
+const ch=trackBall(F,wrAt,bodyW);ANA.chain=ch;
+if(ch&&ph.top!=null&&ch[0].t>ph.top&&ch[0].t<ph.top+.7)ph.release=Math.max(ch[0].t-.5/FPS,0);else if(ch&&ph.release==null)ph.release=ch[0].t;
+ANA.ph=ph;const ipp=bodyH?P.heightIn/bodyH:null,inch=v=>ipp?v*ipp:null;
+const fR=ph.release!=null&&PF.length?near(PF,ph.release):null,fP=ph.plant!=null&&PF.length?near(PF,ph.plant):null,fT=ph.top!=null&&PF.length?near(PF,ph.top):null;
+if(fR){const sm=mid(pt(fR,11),pt(fR,12)),hm=mid(pt(fR,23),pt(fR,24)),w=pt(fR,T.wr),h=pt(fR,T.hip);
+if(P.view==='side'){if(sm&&hm)M.lean=Math.atan2((sm.x-hm.x)*dir,hm.y-sm.y)*180/Math.PI;if(w&&h)M.relHip=inch((w.x-h.x)*dir);M.knee=ang3(pt(fR,G.hip),pt(fR,G.kn),pt(fR,G.an));
+const n0=pt(fT,0),n1=pt(fR,0);if(n0&&n1)M.head=inch(Math.hypot(n1.x-n0.x,n1.y-n0.y));
+const ff=fP||fR,a1=pt(ff,G.an),a2=pt(ff,T.an);if(a1&&a2&&bodyH)M.stride=Math.abs(a1.x-a2.x)/bodyH*100;
+const b0=pt(PF[0],T.an),b1=pt(fR,T.an);if(b0&&b1)M.drag=inch(Math.abs(b1.x-b0.x))}
+else{if(sm&&hm)M.side=Math.atan2(sm.x-hm.x,hm.y-sm.y)*180/Math.PI;const win=PF.filter(f=>f.t>=(ph.top??0)&&f.t<=ph.release);let dr=0;
+win.forEach(f=>{const w2=pt(f,T.wr),s2=pt(f,T.sh),o=pt(f,G.sh);if(w2&&s2&&o){const sw=Math.abs(s2.x-o.x)||1;dr=Math.max(dr,Math.abs(w2.x-s2.x)/sw)}});if(win.length)M.drift=dr*100}}
+if(ch&&ch.length>=5){const tm=ch.map(c=>c.t/P.slo),xs=ch.map(c=>c.x*W_()),ys=ch.map(c=>c.y*H_());
+if(P.view==='side'&&ipp){const k=Math.max(5,Math.ceil(ch.length*.7)),fit=lin(tm.slice(0,k),xs.slice(0,k));M.mph=Math.abs(fit.m)*ipp/17.6;
+const hN=Math.max(3,Math.floor(ch.length/2)),l2=lin(xs.slice(0,hN),ys.slice(0,hN)),L=ch.length-1;M.brk=-(ys[L]-(l2.m*xs[L]+l2.b))*ipp}
+if(P.view==='behind'&&P.zone&&(fresh||S.autoLoc||!S.actual)){const e=ch[ch.length-1],z=P.zone,zx=1+3*(e.x-z[0])/(z[2]-z[0]),zy=1+3*(e.y-z[1])/(z[3]-z[1]);
+if(isFinite(zx)&&isFinite(zy)){S.actual={x:+Math.max(-.1,Math.min(5.1,zx)).toFixed(2),y:+Math.max(-.1,Math.min(5.1,zy)).toFixed(2)};S.autoLoc=true}}}
+ANA.metrics=M;
+if(ch&&P.view==='behind')ph.arrive=ch[ch.length-1].t;
+if(fresh){['top','plant','release','arrive','finish'].forEach(k=>{if(ph[k]!=null)S.marks[k]=+ph[k].toFixed(3)});paintMarks();drawMotion();autoFaults(M)}
+renderMetrics(M,!!PF.length,!!ch);paintMarks();if(ph.release!=null&&fresh)seek(ph.release).then(drawOv);else drawOv()}
+function lin(x,y){const n=x.length,mx=x.reduce((a,b)=>a+b,0)/n,my=y.reduce((a,b)=>a+b,0)/n;let sxy=0,sxx=0;for(let i=0;i<n;i++){sxy+=(x[i]-mx)*(y[i]-my);sxx+=(x[i]-mx)**2}const m=sxx?sxy/sxx:0;return{m,b:my-m*mx}}
+function renderMetrics(M,hasPose,hasBall){const c=(v,u,dp,lab,note)=>v==null||!isFinite(v)?'':`<div class="stat"><b>${v==null||!isFinite(v)?'—':(+v).toFixed(dp)+u}</b><span>${lab}</span>${note?`<small>${note}</small>`:''}</div>`,sg=(v,pos,neg)=>v==null?'':v>=0?pos:neg;
+let h='';if(P.view==='side'){h+=c(M.stride,'%',0,'Stride, % of height','at foot plant');h+=c(M.lean==null?null:Math.abs(M.lean),'°',0,'Trunk lean at release',sg(M.lean,'toward plate','leaning back'));
+h+=c(M.relHip==null?null:Math.abs(M.relHip),' in',1,'Hand vs. hip at release',sg(M.relHip,'past the hip','before the hip'));h+=c(M.knee,'°',0,'Front knee at release','180° = straight');
+h+=c(M.head,' in',1,'Head travel',"12 o'clock → release");h+=c(M.brk==null?null:Math.abs(M.brk),' in',1,'Late break vs. early path',sg(M.brk,'rose','dropped'))}
+else{h+=c(M.drift,'%',0,'Arm path drift','max hand distance from shoulder, % shoulder width');h+=c(M.side==null?null:Math.abs(M.side),'°',0,'Side lean at release',sg(M.side,"to catcher's right","to catcher's left"))}
+$('#pmetrics').innerHTML=h;const bits=[];bits.push(hasPose?'Body tracked ✓':'No body found — film the whole body, well lit.');bits.push(hasBall?`Ball tracked over ${ANA.chain.length} frames ✓`:'Ball not found — try “Tap ball to set its color”, then re-analyze.');
+if(P.view==='behind'&&!P.zone)bits.push('Set the strike zone to auto-score location.');if(P.view==='behind'&&S.autoLoc)bits.push('Location auto-filled in step 4.');$('#astatus').textContent=bits.join(' · ')}
+function autoFaults(M){const add=f=>{if(!S.faults.includes(f))S.faults.push(f);const b=$(`#faults [data-f="${f}"]`);if(b){b.classList.add('on','auto')}};
+if(P.view==='side'){if(M.lean>20)add('Leaning forward at release');if(M.lean<-12&&!/Rise/.test(S.type))add('Leaning back at release');if(M.relHip>8)add('Release past the hip (late)');if(M.relHip<-8)add('Release before the hip (early)');if(M.head>8)add('Head moves off target')}
+else if(M.drift>60)add('Arm circle drifts away from body')}
+
+function drawAnalysis(c,W,H,t,dpr){const F=ANA.frames;if(!F)return;const R=S.hand==='R',wi=R?16:15;
+if($('#showWr').checked){c.strokeStyle='rgba(255,107,61,.85)';c.lineWidth=2.5*dpr;c.beginPath();let st=false;for(const f of F){if(f.t>t+1e-3)break;const p=f.lm&&f.lm[wi];if(p&&p[2]>.3){st?c.lineTo(p[0]*W,p[1]*H):c.moveTo(p[0]*W,p[1]*H);st=true}}c.stroke()}
+if($('#showSk').checked){const f=near(F,t);if(f&&f.lm&&Math.abs(f.t-t)<.1){c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=3*dpr;for(const[a,b]of CONN){const p=f.lm[a],q=f.lm[b];if(p[2]>.3&&q[2]>.3){c.beginPath();c.moveTo(p[0]*W,p[1]*H);c.lineTo(q[0]*W,q[1]*H);c.stroke()}}
+c.fillStyle='#e3f23b';for(const i of[0,11,12,13,14,15,16,23,24,25,26,27,28]){const p=f.lm[i];if(p[2]>.3){c.beginPath();c.arc(p[0]*W,p[1]*H,(i===wi?7:4)*dpr,0,7);c.fill()}}}}
+if($('#showBall').checked&&ANA.chain){c.fillStyle='rgba(227,242,59,.35)';for(const b of ANA.chain){c.beginPath();c.arc(b.x*W,b.y*H,4*dpr,0,7);c.fill()}
+const seen=ANA.chain.filter(b=>b.t<=t+1e-3);if(seen.length){c.strokeStyle='#e3f23b';c.lineWidth=3*dpr;c.beginPath();seen.forEach((b,i)=>i?c.lineTo(b.x*W,b.y*H):c.moveTo(b.x*W,b.y*H));c.stroke();const l=seen[seen.length-1];
+if(t-l.t<.05){c.strokeStyle='#d23a2a';c.lineWidth=3*dpr;c.beginPath();c.arc(l.x*W,l.y*H,13*dpr,0,7);c.stroke()}}}
+if(P.view==='behind'&&P.zone){const z=P.zone;c.strokeStyle='rgba(255,255,255,.9)';c.setLineDash([8*dpr,6*dpr]);c.lineWidth=2*dpr;c.strokeRect(z[0]*W,z[1]*H,(z[2]-z[0])*W,(z[3]-z[1])*H);c.setLineDash([])}}
+
+$('#ballCal').onclick=()=>{vid.pause();tapMode=tapMode==='ball'?null:'ball';$('#ballCal').classList.toggle('on',tapMode==='ball');$('#zoneCal').classList.remove('on');$('#astatus').textContent=tapMode?'Step to a frame where the ball is clearly visible, then tap right on it.':''};
+$('#zoneCal').onclick=()=>{vid.pause();tapMode=tapMode==='zone'?null:'zone';zoneTaps=[];$('#zoneCal').classList.toggle('on',tapMode==='zone');$('#ballCal').classList.remove('on');$('#astatus').textContent=tapMode?'Tap the TOP-LEFT corner of the strike zone (letters, plate edge), then the BOTTOM-RIGHT (knees, other edge).':''};
+function onTapMode(e){const r=ov.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+if(tapMode==='ball'){const c=document.createElement('canvas'),w=Math.min(640,vid.videoWidth),h=Math.round(w*vid.videoHeight/vid.videoWidth);c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(vid,0,0,w,h);
+const px=Math.round(x*w),py=Math.round(y*h),d=g.getImageData(Math.max(0,px-2),Math.max(0,py-2),5,5).data;let rr=0,gg=0,bb=0;for(let i=0;i<d.length;i+=4){rr+=d[i];gg+=d[i+1];bb+=d[i+2]}const k=d.length/4;
+P.ballColor=hsv(rr/k,gg/k,bb/k);saveP();tapMode=null;$('#ballCal').classList.remove('on');$('#astatus').textContent='Ball color set. Tap “Analyze pitch” to re-run.'}
+else if(tapMode==='zone'){zoneTaps.push([x,y]);if(zoneTaps.length===2){const[a,b]=zoneTaps;P.zone=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];saveP();tapMode=null;$('#zoneCal').classList.remove('on');
+$('#astatus').textContent='Strike zone saved for this camera spot.';if(ANA.frames)finishAnalysis(false)}else $('#astatus').textContent='Now tap the BOTTOM-RIGHT corner.'}drawOv()}
+['showSk','showBall','showWr'].forEach(id=>$('#'+id).onchange=drawOv);
+
+/* ---------- live camera (works when the app runs on its own site) ---------- */
+let stream=null,recd=null,chunks=[],recTimer=null;
+const canLive=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder)&&window.self===window.top;
+$('#liveOpen').hidden=!canLive;
+$('#liveOpen').onclick=async()=>{$('#liveMsg').textContent='';try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:120}}});
+const live=$('#live');live.srcObject=stream;await live.play().catch(()=>{});const st=stream.getVideoTracks()[0].getSettings();$('#liveMsg').textContent=`Camera running at about ${Math.round(st.frameRate||30)} fps. For true slo-mo (120–240 fps) use the phone camera button below.`;
+$('#liveBox').hidden=false;$('#liveOpen').hidden=true}catch(e){$('#liveMsg').textContent='Camera not available: '+(e.message||e)+'. Check that camera access is allowed for this site.';$('#liveBox').hidden=false}};
+function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('#live').srcObject=null}
+$('#liveClose').onclick=()=>{if(recd&&recd.state==='recording')recd.stop();stopStream();$('#liveBox').hidden=true;$('#liveOpen').hidden=false};
+async function startRec(){if(!stream)return;if($('#liveDelay').checked){const c=$('#count');c.hidden=false;for(const n of[3,2,1]){c.textContent=n;await new Promise(r=>setTimeout(r,1000))}c.hidden=true}
+const types=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'],mt=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+chunks=[];recd=new MediaRecorder(stream,mt?{mimeType:mt,videoBitsPerSecond:8e6}:undefined);recd.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+recd.onstop=()=>{clearInterval(recTimer);$('#recDot').hidden=true;$('#liveRec').textContent='● Start recording';const type=recd.mimeType||mt||'video/mp4',blob=new Blob(chunks,{type});
+const f=new File([blob],'pitch.'+(type.includes('webm')?'webm':'mp4'),{type});stopStream();$('#liveBox').hidden=true;$('#liveOpen').hidden=false;loadFile(f)};
+recd.start(200);const t0=performance.now();$('#recDot').hidden=false;$('#liveRec').textContent='■ Stop';recTimer=setInterval(()=>{const s=(performance.now()-t0)/1000;$('#recT').textContent=s.toFixed(1);if($('#liveAuto').checked&&s>=6&&recd.state==='recording')recd.stop()},100)}
+$('#liveRec').onclick=()=>{if(recd&&recd.state==='recording')recd.stop();else startRec()};
+
+/* ---------- CSV download, offline + storage ---------- */
+$('#dlCsv').onclick=()=>{const rows=[['date','pitcher','hand','pitch','target','actual_x','actual_y','result','miss_in','strike','moved','circle_s','plant_to_release_s','mph','mph_method','faults','notes']];
+log.forEach(p=>{const g=grade(p);if(!g)return;rows.push([p.date||'',p.name||'',p.hand,p.type,cellName(p.target.c,p.target.r),p.actual.x,p.actual.y,g.v,g.inches.toFixed(1),g.strike,p.move||'',p.timing?.circle??'',p.timing?.plantRel??'',p.mph??'',p.mphM??'',(p.faults||[]).join('; '),p.notes||''])});
+const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='pitch-lab-'+new Date().toLocaleDateString('en-CA')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);$('#copyMsg').textContent='Downloaded '+(rows.length-1)+' pitches.'};
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+paintSetup();paintMarks();paintAngles();drawMotion();
+}
+</script>
+</body></html>
