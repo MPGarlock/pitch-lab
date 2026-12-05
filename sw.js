@@ -1,7 +1,7 @@
 // Pitch Lab offline cache. Bump VERSION when you change any file.
-const VERSION = 'pitchlab-v4';
+const VERSION = 'pitchlab-v5';
 const CORE = [
-  './', 'index.html', 'game.js', 'coach.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
+  './', 'index.html', 'game.js?v=5', 'coach.js?v=5', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'mp/pose.js', 'mp/pose_solution_packed_assets_loader.js', 'mp/pose_solution_simd_wasm_bin.js', 'mp/pose_solution_wasm_bin.js',
   'mp/pose_web.binarypb.gz.txt', 'mp/pose_solution_packed_assets.data.gz.txt', 'mp/pose_landmark_lite.tflite.gz.txt',
   'mp/pose_solution_simd_wasm_bin.wasm.gz.txt'
@@ -15,17 +15,17 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || req.url.startsWith('blob:')) return;
-  // Pages: try the network first so updates show up, fall back to the cache at the field.
-  if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(VERSION).then(x => x.put('index.html', c)); return r; })
-      .catch(() => caches.match('index.html')));
+  const url = new URL(req.url);
+  // Big model files and fonts rarely change: serve from cache first.
+  if (/\/mp\//.test(url.pathname) || /fonts\.(googleapis|gstatic)\.com/.test(url.host)) {
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => { if (r.ok || r.type === 'opaque') { const c = r.clone(); caches.open(VERSION).then(x => x.put(req, c)); } return r; })));
     return;
   }
-  // Everything else (model files, icons, fonts): cache first.
-  e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
-    if (r.ok || r.type === 'opaque') { const c = r.clone(); caches.open(VERSION).then(x => x.put(req, c)); }
+  // The app itself: always try the network first so updates show up right away; use the cache only when offline.
+  e.respondWith(fetch(req, { cache: 'no-cache' }).then(r => {
+    if (r.ok && url.origin === location.origin) { const c = r.clone(); caches.open(VERSION).then(x => x.put(req.mode === 'navigate' ? 'index.html' : req, c)); }
     return r;
-  })));
+  }).catch(() => caches.match(req).then(hit => hit || (req.mode === 'navigate' ? caches.match('index.html') : undefined))));
 });
 
 // Coach calls arrive as push messages from the relay; show them as notifications (mirrored to a paired Apple Watch).

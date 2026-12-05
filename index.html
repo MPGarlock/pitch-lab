@@ -360,6 +360,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
 <h2>Coach</h2>
 <div id="coachRoot"></div>
 </section>
+<p class="mut" style="text-align:center;padding:8px 0 24px">Pitch Lab · version Dec 4 · 5 (Game charting)</p>
 </main>
 
 <script>
@@ -798,13 +799,13 @@ $('#liveRec').onclick=()=>{if(recd&&recd.state==='recording')recd.stop();else st
 $('#dlCsv').onclick=()=>{const rows=[['date','pitcher','hand','pitch','target','actual_x','actual_y','result','miss_in','strike','moved','circle_s','plant_to_release_s','mph','mph_method','faults','notes']];
 log.forEach(p=>{const g=grade(p);if(!g)return;rows.push([p.date||'',p.name||'',p.hand,p.type,cellName(p.target.c,p.target.r),p.actual.x,p.actual.y,g.v,g.inches.toFixed(1),g.strike,p.move||'',p.timing?.circle??'',p.timing?.plantRel??'',p.mph??'',p.mphM??'',(p.faults||[]).join('; '),p.notes||''])});
 const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='pitch-lab-'+new Date().toLocaleDateString('en-CA')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);$('#copyMsg').textContent='Downloaded '+(rows.length-1)+' pitches.'};
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{reg.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update()})}).catch(()=>{});let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;location.reload()})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 window.PitchLabAddPitches=arr=>{const ids=new Set(log.filter(p=>p.game).map(p=>p.game));const add=arr.filter(p=>!ids.has(p.game));if(add.length&&log.length&&log.every(p=>p.sample))log=[];log.push(...add);save()};
 paintSetup();paintMarks();paintAngles();drawMotion();
 }
 </script>
-<script src="game.js"></script>
-<script src="coach.js"></script>
+<script src="game.js?v=5"></script>
+<script src="coach.js?v=5"></script>
 </body></html>
