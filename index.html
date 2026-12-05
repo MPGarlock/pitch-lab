@@ -51,7 +51,7 @@ input,select,textarea{font:16px Barlow,sans-serif;min-height:44px;padding:8px 12
 <h1>Pitch Lab</h1>
 <p>Call it. Throw it. See it in slo-mo. Did you hit your spot?</p>
 <nav class="tabs" id="tabs">
-<button data-go="setup" class="act"><b>1</b>Goal</button><button data-go="film"><b>2</b>Film</button><button data-go="break"><b>3</b>Break down</button><button data-go="result"><b>4</b>Result</button><button data-go="session"><b>5</b>Session</button><button data-go="report"><b>6</b>Report</button>
+<button data-go="setup" class="act"><b>1</b>Goal</button><button data-go="film"><b>2</b>Film</button><button data-go="break"><b>3</b>Break down</button><button data-go="result"><b>4</b>Result</button><button data-go="session"><b>5</b>Session</button><button data-go="report"><b>6</b>Report</button><button data-go="game"><b>7</b>Game</button><button data-go="coach"><b>8</b>Coach</button>
 </nav></div></header>
 
 <style>
@@ -285,7 +285,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
 .edit{outline:1px dashed transparent;border-radius:8px}.edit:hover,.edit:focus{outline-color:var(--clay2)}
 .notes{min-height:70px;border:2px dashed var(--line);border-radius:14px;padding:10px 12px;white-space:pre-wrap}
 .rfoot{font-size:12px;color:var(--mut);padding:10px 20px;border-top:2px solid var(--line)}
-@media print{body{background:#fff}header.top,.panel:not(#p-report),#p-report>:not(.report),.tabs{display:none!important}#p-report{display:block!important;padding:0}.report{box-shadow:none;border-width:1px;margin:0}.wrap{max-width:none;padding:0}.edit{outline:none!important}.noprint{display:none!important}}
+@media print{body{background:#fff}body:not([data-print=wb]) header.top,body:not([data-print=wb]) .panel:not(#p-report),body:not([data-print=wb]) #p-report>:not(.report),.tabs{display:none!important}#p-report{display:block!important;padding:0}.report{box-shadow:none;border-width:1px;margin:0}.wrap{max-width:none;padding:0}.edit{outline:none!important}.noprint{display:none!important}}
 </style>
 <section class="panel" id="p-report">
 <h2>Player report</h2>
@@ -317,6 +317,42 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
 <div class="report" id="report"></div>
 <div class="row"><button class="pri" id="rpPrint">Print / save as PDF</button><button id="rpCopy">Copy summary text</button><button id="rpReset">Reset priorities to auto</button></div>
 <p class="mut" id="rpMsg"></p>
+</section>
+
+<style>
+.gnav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:4px 0 14px}.gnav button{flex:none;min-height:38px;padding:6px 14px}
+.glist{list-style:none;padding:0;margin:12px 0}.glist li{display:flex;gap:8px;margin:8px 0}.gopen{flex:1;flex-direction:column;align-items:flex-start;border-radius:16px;padding:10px 16px}.gopen span{font-weight:400;font-size:13px;color:var(--mut)}
+.gsetup{display:grid;gap:10px;max-width:560px}.gsetup label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}.gsetup textarea{font:16px Barlow,sans-serif;padding:8px 10px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.sb{display:grid;grid-template-columns:1fr 1fr auto auto;gap:8px;align-items:center;background:#2a1838;color:#fff;border-radius:18px;padding:12px 14px;box-shadow:4px 4px 0 var(--clay)}
+.sbt span{display:block;font-size:13px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbt b{font:800 40px/1 "Saira Condensed",sans-serif;color:var(--ball)}
+.sbm{text-align:center}.sbm>b{font:800 22px "Saira Condensed",sans-serif}.cnt{display:flex;flex-direction:column;gap:3px;align-items:flex-start;font-size:11px;margin:4px auto 0;width:max-content}.cnt>div{display:flex;gap:4px;align-items:center}.cnt span{width:10px;font-weight:700}.cnum{display:block;font-size:12px;opacity:.85;margin-top:2px}.cnt i{width:11px;height:11px;border-radius:50%;border:1.5px solid rgba(255,255,255,.6);display:inline-block}.cnt i.bl{background:#00c2b2;border-color:#00c2b2}.cnt i.st{background:#ff9a1f;border-color:#ff9a1f}.cnt i.ou{background:#ec2f3b;border-color:#ec2f3b}
+.dia{width:66px;color:#fff}
+@media(max-width:420px){.sb{grid-template-columns:1fr 1fr;}.sbm,.dia{justify-self:center}}
+.ab{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.ab>div{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 12px}.ab small{font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.04em}.ab b{display:block;font:800 20px/1.1 "Saira Condensed",sans-serif}.ab span{font-size:13px;color:var(--mut)}
+.ptypes{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px 0 8px}.ptypes button{flex:none;min-height:36px;padding:4px 12px;font-size:14px}
+.pbtn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pbtn button{min-height:64px;border-radius:16px;font:800 19px "Saira Condensed",sans-serif;flex-direction:column;gap:0;border:2px solid var(--sh);box-shadow:3px 3px 0 var(--sh);color:#2a1838}.pbtn small{font:600 12px Barlow,sans-serif}
+.b-ball{background:#7fe3da}.b-str{background:#ffc078}.b-foul{background:#ffe9a8}.b-ip{background:#e6ff3a}.b-hbp{background:#f2c4dd}
+.rbtn{margin-top:8px}.rbtn button{min-height:38px;padding:4px 12px;font-size:14px}
+.glog{list-style:none;padding:0;margin:12px 0}.glog li{padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}.glog b{font-family:"Saira Condensed",sans-serif;margin-right:6px;color:var(--clay2)}
+.sheet{background:var(--card);border:3px solid var(--sh);border-radius:18px;padding:12px 14px;margin-top:12px;box-shadow:4px 4px 0 var(--teal)}.sheet h3{margin-top:0}
+.resg{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}.resg button{border-radius:12px;min-height:48px;font-size:15px}.resg .hitb{background:light-dark(#d9fff6,#123a35)}.resg.big button{min-height:58px;font-size:17px}
+.fld{display:flex;flex-wrap:wrap;gap:4px}.fld button{min-width:48px;min-height:38px;padding:4px 8px;border-radius:10px}
+.field{width:100%;max-width:300px;display:block;margin:4px auto 8px;touch-action:manipulation;cursor:crosshair}
+.rrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}.rrow>div{display:flex;gap:4px;flex-wrap:wrap}.rrow button{min-height:36px;padding:4px 10px;border-radius:10px;font-size:14px}
+.warn{color:var(--red);font-weight:700}.final{font:800 24px "Saira Condensed",sans-serif;text-align:center}
+.lsc th,.lsc td{padding:6px 8px}
+.callout{background:#2a1838;color:#fff;border-radius:20px;padding:14px 18px;margin:12px 0;box-shadow:5px 5px 0 var(--clay);text-align:center}.callout small{font-size:12px;font-weight:700;letter-spacing:.06em;opacity:.8}.callout b{display:block;font:800 72px/1 "Saira Condensed",sans-serif;color:var(--ball)}.callout span{font-size:18px;font-weight:600}.callout em{display:block;font-style:normal;font-size:13px;opacity:.85;margin-top:4px}
+.locg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:360px;margin:0 auto}.locg button{min-height:58px;border-radius:12px;font-size:15px}
+.wb{border-collapse:collapse;width:100%;font-size:12px;margin-bottom:6px}.wb th,.wb td{border:1px solid var(--line);padding:4px;text-align:center}.wb th{background:var(--pan);font-family:"Saira Condensed",sans-serif;font-size:14px}.wbcard{break-inside:avoid;margin:10px 0}.wbcard h4{margin:8px 0 4px;font-family:"Saira Condensed",sans-serif;font-size:18px}
+@media print{body[data-print=wb] header.top,body[data-print=wb] .panel:not(#p-coach),body[data-print=wb] #coachRoot>:not(#wbPrint){display:none!important}body[data-print=wb] #p-coach{display:block!important;padding:0}body[data-print=wb] h2{display:none}.wb td,.wb th{border-color:#999;color:#000}.wbcard{page-break-inside:avoid}}
+</style>
+<section class="panel" id="p-game">
+<h2>Game</h2>
+<div id="gameRoot"></div>
+</section>
+<section class="panel" id="p-coach">
+<h2>Coach</h2>
+<div id="coachRoot"></div>
 </section>
 </main>
 
@@ -762,4 +798,6 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 paintSetup();paintMarks();paintAngles();drawMotion();
 }
 </script>
+<script src="game.js"></script>
+<script src="coach.js"></script>
 </body></html>
