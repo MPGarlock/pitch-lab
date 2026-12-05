@@ -339,7 +339,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
 .fld{display:flex;flex-wrap:wrap;gap:4px}.fld button{min-width:48px;min-height:38px;padding:4px 8px;border-radius:10px}
 .field{width:100%;max-width:300px;display:block;margin:4px auto 8px;touch-action:manipulation;cursor:crosshair}
 .rrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}.rrow>div{display:flex;gap:4px;flex-wrap:wrap}.rrow button{min-height:36px;padding:4px 10px;border-radius:10px;font-size:14px}
-.warn{color:var(--red);font-weight:700}
+.warn{color:var(--red);font-weight:700}.warn button{min-height:36px;margin-left:6px}
+.grp{font:800 15px "Saira Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--clay2);margin:12px 0 4px}
 .callp{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:8px 12px;margin-bottom:10px}
 .zwrap{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:12px;align-items:center}.zside .row button{min-height:38px;padding:4px 10px;font-size:14px}
 @media(max-width:480px){.zwrap{grid-template-columns:minmax(0,1fr)}.gzone{max-width:240px;margin:0 auto}}
@@ -360,7 +361,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
 <h2>Coach</h2>
 <div id="coachRoot"></div>
 </section>
-<p class="mut" style="text-align:center;padding:8px 0 24px">Pitch Lab · version Dec 4 · 5 (Game charting)</p>
+<p class="mut" style="text-align:center;padding:8px 0 24px">Pitch Lab · version Dec 4 · 6 (more play calls)</p>
 </main>
 
 <script>
@@ -806,6 +807,6 @@ window.PitchLabAddPitches=arr=>{const ids=new Set(log.filter(p=>p.game).map(p=>p
 paintSetup();paintMarks();paintAngles();drawMotion();
 }
 </script>
-<script src="game.js?v=5"></script>
-<script src="coach.js?v=5"></script>
+<script src="game.js?v=6"></script>
+<script src="coach.js?v=6"></script>
 </body></html>

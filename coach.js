@@ -4,15 +4,29 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const PITCHES = ['Fastball', 'Drop', 'Rise', 'Curve', 'Screw', 'Change-up', 'Drop-curve', 'Rise-curve'];
   const LOCS = ['In', 'Away', 'Up', 'Down', 'Up & in', 'Up & away', 'Down & in', 'Down & away', 'Middle'];
-  const DEF_PLAYS = ['Pitchout', 'Pickoff 1st', 'Pickoff 3rd', 'Bunt D: wheel', 'Bunt D: crash', 'Infield in', 'Intentional walk'];
-  const OFF_PLAYS = ['Swing away', 'Take', 'Bunt', 'Slap', 'Steal', 'Delayed steal', 'Hit & run', 'Squeeze', 'Fake bunt, slash', 'Bunt & run'];
+  const DEF_GROUPS = {
+    'Positioning': ['Infield in', 'Infield back', 'Corners in', 'Middle in (DP depth)', 'Outfield in', 'Outfield back', 'No doubles (guard lines)', 'Shift left', 'Shift right', 'Slapper D: SS & 3B in'],
+    'Running game': ['Ready: steal of 2nd', 'Ready: steal of 3rd', 'Pitchout', 'Pickoff 1st', 'Pickoff 2nd', 'Pickoff 3rd', 'Look runner back', '1st & 3rd: throw through', '1st & 3rd: fake, throw 3rd', '1st & 3rd: cut by middle IF', '1st & 3rd: hold the ball'],
+    'Dropped 3rd & catcher': ['Dropped 3rd: throw to 1st', 'Dropped 3rd: tag batter', 'Block everything (runner on 3rd)', 'Back-pick 1st', 'Back-pick 3rd'],
+    'Bunt defense': ['Bunt D: standard', 'Bunt D: crash', 'Bunt D: wheel', 'Bunt D: get the sure out'],
+    'Pitching plan': ['Waste / chase pitch', 'Pitch around', 'Intentional walk', 'Pound the zone', 'Change speeds', 'Elevate (rise up)'],
+    'Situations': ['Get the sure out', 'Play at the plate', 'Cut 2nd runner at 3rd', 'Infield fly reminder', 'Count the outs']
+  };
+  const OFF_GROUPS = {
+    'Hitting': ['Swing away', 'Take', 'Take until a strike', 'Hit & run', 'Sac bunt', 'Drag bunt', 'Push bunt', 'Slap', 'Power slap', 'Fake bunt, slash', 'Squeeze', 'Safety squeeze'],
+    'Running': ['Steal', 'Delayed steal', 'Double steal', 'Steal 3rd', 'Bunt & run', 'Go on contact', 'Read the dirt ball', 'Freeze on line drive', 'Tag up on fly', 'Run on dropped 3rd', 'Extra base on throw'],
+    '1st & 3rd': ['1st & 3rd: steal, R3 holds', '1st & 3rd: steal, R3 breaks on throw', '1st & 3rd: early break, get in a rundown']
+  };
+  const DEF_PLAYS = Object.values(DEF_GROUPS).flat(), OFF_PLAYS = Object.values(OFF_GROUPS).flat();
   const SHORT = { Fastball: 'FB', Drop: 'DROP', Rise: 'RISE', Curve: 'CURVE', Screw: 'SCREW', 'Change-up': 'CHANGE', 'Drop-curve': 'DROP-CURVE', 'Rise-curve': 'RISE-CURVE' };
   const ARROW = { In: '← in', Away: 'away →', Up: '↑ up', Down: '↓ down', 'Up & in': '↖ up in', 'Up & away': '↗ up away', 'Down & in': '↙ down in', 'Down & away': '↘ down away', Middle: '● middle' };
 
   let C = {};
   try { C = JSON.parse(localStorage.getItem('pitchlab.coach')) || {} } catch (e) { }
-  C = Object.assign({ types: ['Fastball', 'Drop', 'Change-up', 'Rise', 'Curve'], locs: ['In', 'Away', 'Up', 'Down'], defPlays: DEF_PLAYS.slice(0, 5), offPlays: OFF_PLAYS.slice(0, 8), cards: null, active: 'A', relay: { url: '', team: '', pin: '' }, allowOff: false, autoSend: true, history: [], rx: { team: '', role: 'catcher', on: false } }, C);
+  C = Object.assign({ types: ['Fastball', 'Drop', 'Change-up', 'Rise', 'Curve'], locs: ['In', 'Away', 'Up', 'Down'], defPlays: ['Infield in', 'Outfield in', 'Outfield back', 'Shift left', 'Shift right', 'Ready: steal of 2nd', 'Pitchout', 'Pickoff 1st', 'Dropped 3rd: throw to 1st', 'Bunt D: standard', 'Bunt D: crash', '1st & 3rd: throw through', 'Intentional walk'], offPlays: ['Swing away', 'Take', 'Sac bunt', 'Slap', 'Steal', 'Delayed steal', 'Hit & run', 'Squeeze', 'Fake bunt, slash', 'Run on dropped 3rd', 'Read the dirt ball'], cards: null, active: 'A', relay: { url: '', team: '', pin: '' }, allowOff: false, autoSend: true, history: [], rx: { team: '', role: 'catcher', on: false } }, C);
   const save = () => { try { localStorage.setItem('pitchlab.coach', JSON.stringify(C)) } catch (e) { } };
+  if (!C.v2) { const ren = { 'Bunt': 'Sac bunt' }; C.offPlays = C.offPlays.map(x => ren[x] || x); for (const x of ['Outfield in', 'Outfield back', 'Shift left', 'Shift right', 'Ready: steal of 2nd', 'Dropped 3rd: throw to 1st']) if (!C.defPlays.includes(x)) C.defPlays.push(x); if (!C.offPlays.includes('Run on dropped 3rd')) C.offPlays.push('Run on dropped 3rd'); C.v2 = 1; save() }
+  const grouped = (sel, groups) => { const g = Object.entries(groups).map(([k, v]) => [k, v.filter(x => sel.includes(x))]).filter(([, v]) => v.length); const extra = sel.filter(x => !Object.values(groups).flat().includes(x)); if (extra.length) g.push(['Your plays', extra]); return g };
   let side = 'def', selType = null, view = 'pad', last = null;
 
   /* ---------- call lists + wristband cards ---------- */
@@ -57,15 +71,16 @@
     else R.innerHTML = tabs + rx();
   }
   function pad() {
-    if (!C.cards || cardsStale()) makeCards();
+    if (!C.cards) makeCards();
+    const stale = cardsStale();
     const offWarn = side === 'off' && !C.allowOff;
-    return `<div class="row" role="group" aria-label="Side"><button data-side="def" class="${side === 'def' ? 'on' : ''}" style="flex:1">Defense</button><button data-side="off" class="${side === 'off' ? 'on' : ''}" style="flex:1">Offense</button></div>
+    return `${stale ? `<p class="warn">Your call sheet changed since the wristband cards were made, so new calls show “—” for a code. <button data-cv="cards">Make & print new cards</button></p>` : ''}<div class="row" role="group" aria-label="Side"><button data-side="def" class="${side === 'def' ? 'on' : ''}" style="flex:1">Defense</button><button data-side="off" class="${side === 'off' ? 'on' : ''}" style="flex:1">Offense</button></div>
       <div class="callout" id="callout">${last ? `<small>${last.s === 'def' ? 'DEFENSE' : 'OFFENSE'} · CARD ${C.active}</small><b>${esc(last.code)}</b><span>${esc(last.call)}</span><em id="sendState">${esc(last.state || '')}</em>` : `<small>CARD ${C.active}</small><b>—</b><span>Tap a call to get its wristband code</span>`}</div>
       ${side === 'def' ? `<p class="mut">Pitch, then location (catcher's view):</p>
         <div class="ptypes">${C.types.map(t => `<button data-ct="${esc(t)}" class="${selType === t ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>
         <div class="locg">${['Up & in', 'Up', 'Up & away', 'In', 'Middle', 'Away', 'Down & in', 'Down', 'Down & away'].map(l => `<button data-cl="${esc(l)}" ${!selType || !C.locs.includes(l) ? 'disabled' : ''}>${esc(ARROW[l])}</button>`).join('')}</div>
-        <p class="mut">Plays:</p><div class="resg">${C.defPlays.map(p => `<button data-call="${esc(p)}">${esc(p)}</button>`).join('')}</div>`
-        : `<div class="resg big">${C.offPlays.map(p => `<button data-call="${esc(p)}">${esc(p)}</button>`).join('')}</div>${offWarn ? '<p class="mut">Offense calls show the wristband code only. Sending them to watches is off — turn it on under Watches if your event allows it.</p>' : ''}`}
+        ${grouped(C.defPlays, DEF_GROUPS).map(([k, v]) => `<p class="grp">${esc(k)}</p><div class="resg">${v.map(p => `<button data-call="${esc(p)}">${esc(p)}</button>`).join('')}</div>`).join('')}`
+        : `${grouped(C.offPlays, OFF_GROUPS).map(([k, v]) => `<p class="grp">${esc(k)}</p><div class="resg big">${v.map(p => `<button data-call="${esc(p)}">${esc(p)}</button>`).join('')}</div>`).join('')}${offWarn ? '<p class="mut">Offense calls show the wristband code only. Sending them to watches is off — turn it on under Watches if your event allows it.</p>' : ''}`}
       <div class="row" style="margin-top:10px"><label class="mut"><input type="checkbox" id="cAuto" ${C.autoSend ? 'checked' : ''} style="min-height:auto"> send to watches automatically</label>${relayOk() ? '' : ' <span class="mut">· watches not set up</span>'}</div>
       <h3>Recent calls</h3><ul class="glog">${C.history.slice(-6).reverse().map(h => `<li><b>${esc(h.code)}</b> ${esc(h.call)} <span class="mut">${new Date(h.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${h.sent != null ? ' · ' + h.sent + ' device' + (h.sent === 1 ? '' : 's') : ''}</span></li>`).join('') || '<li class="mut">No calls yet.</li>'}</ul>`;
   }
@@ -73,15 +88,16 @@
   function sheet() {
     return `<p class="mut">Pick what your pitcher throws and the locations and plays you call. The wristband cards rebuild from this list.</p>
       <h3>Pitches</h3>${chk(C.types, PITCHES, 'types')}<h3>Locations</h3>${chk(C.locs, LOCS, 'locs')}
-      <h3>Defensive plays</h3>${chk(C.defPlays, [...new Set([...DEF_PLAYS, ...C.defPlays])], 'defPlays')}
-      <h3>Offensive plays</h3>${chk(C.offPlays, [...new Set([...OFF_PLAYS, ...C.offPlays])], 'offPlays')}
+      <h3>Defensive plays</h3>${Object.entries(DEF_GROUPS).map(([k, v]) => `<p class="grp">${esc(k)}</p>${chk(C.defPlays, v, 'defPlays')}`).join('')}${C.defPlays.some(x => !DEF_PLAYS.includes(x)) ? `<p class="grp">Your plays</p>${chk(C.defPlays, C.defPlays.filter(x => !DEF_PLAYS.includes(x)), 'defPlays')}` : ''}
+      <h3>Offensive plays</h3>${Object.entries(OFF_GROUPS).map(([k, v]) => `<p class="grp">${esc(k)}</p>${chk(C.offPlays, v, 'offPlays')}`).join('')}${C.offPlays.some(x => !OFF_PLAYS.includes(x)) ? `<p class="grp">Your plays</p>${chk(C.offPlays, C.offPlays.filter(x => !OFF_PLAYS.includes(x)), 'offPlays')}` : ''}
       <div class="row" style="margin-top:8px"><input id="cNew" placeholder="Add your own play" style="flex:1"><select id="cNewSide"><option value="defPlays">Defense</option><option value="offPlays">Offense</option></select><button id="cAdd">Add</button></div>
       <p class="mut">${defCalls().length} defensive and ${offCalls().length} offensive calls.</p>`;
   }
   const grid = (cd, title) => `<table class="wb"><caption>${title}</caption><tr><th></th>${Array.from({ length: cd.cols }, (_, c) => `<th>${c + 1}</th>`).join('')}</tr>${Array.from({ length: cd.rows }, (_, r) => `<tr><th>${r + 1}</th>${Array.from({ length: cd.cols }, (_, c) => { const v = cd.grid[`${r + 1}${c + 1}`]; const p = v.includes(' · ') ? v.split(' · ') : null; return `<td>${p ? `<b>${esc(SHORT[p[0]] || p[0])}</b> ${esc(ARROW[p[1]] || p[1])}` : esc(v)}</td>` }).join('')}</tr>`).join('')}</table>`;
   function cards() {
-    if (!C.cards || cardsStale()) makeCards();
-    return `<p class="mut">Three cards (A, B, C) with the same calls in different spots. Call the code as row then column, e.g. "34". Switch cards between innings or games so opponents can't decode them. Cards made ${esc(C.cardsMade || 'today')}.</p>
+    if (!C.cards) makeCards();
+    const stale = cardsStale();
+    return `${stale ? '<p class="warn">The call sheet changed — tap “Make new cards” so every call has a code, then reprint.</p>' : ''}<p class="mut">Three cards (A, B, C) with the same calls in different spots. Call the code as row then column, e.g. "34". Switch cards between innings or games so opponents can't decode them. Cards made ${esc(C.cardsMade || 'today')}.</p>
       <div class="row" role="group" aria-label="Active card">${['A', 'B', 'C'].map(k => `<button data-card="${k}" class="${C.active === k ? 'on' : ''}" style="flex:1">Card ${k}${C.active === k ? ' (in use)' : ''}</button>`).join('')}</div>
       <div id="wbPrint">${['A', 'B', 'C'].map(k => `<div class="wbcard"><h4>Card ${k} · Defense</h4>${grid(C.cards[k].def, '')}<h4>Card ${k} · Offense</h4>${grid(C.cards[k].off, '')}</div>`).join('')}</div>
       <div class="row" style="margin-top:10px"><button class="pri" id="cPrint">Print wristband cards</button><button id="cRegen">Make new cards</button></div><p class="mut" id="cMsg"></p>`;
