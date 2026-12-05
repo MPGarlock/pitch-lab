@@ -51,7 +51,7 @@ input,select,textarea{font:16px Barlow,sans-serif;min-height:44px;padding:8px 12
 <h1>Pitch Lab</h1>
 <p>Call it. Throw it. See it in slo-mo. Did you hit your spot?</p>
 <nav class="tabs" id="tabs">
-<button data-go="setup" class="act"><b>1</b>Goal</button><button data-go="film"><b>2</b>Film</button><button data-go="break"><b>3</b>Break down</button><button data-go="result"><b>4</b>Result</button><button data-go="session"><b>5</b>Session</button>
+<button data-go="setup" class="act"><b>1</b>Goal</button><button data-go="film"><b>2</b>Film</button><button data-go="break"><b>3</b>Break down</button><button data-go="result"><b>4</b>Result</button><button data-go="session"><b>5</b>Session</button><button data-go="report"><b>6</b>Report</button>
 </nav></div></header>
 
 <style>
@@ -266,6 +266,58 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
 <h3>Pitch log</h3>
 <ul class="plist" id="plist"></ul>
 </section>
+
+<style>
+.imp{background:var(--pan);border:2px solid var(--line);border-radius:18px;padding:10px 16px;margin:14px 0}
+.imp summary{font:800 20px "Saira Condensed",sans-serif;cursor:pointer;min-height:36px;display:flex;align-items:center}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.fgrid label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:2px}
+.elist{list-style:none;padding:0;margin:8px 0;font-size:14px}.elist li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}.elist button{min-height:32px;padding:2px 10px}
+.report{background:var(--card);border:3px solid var(--sh);border-radius:20px;overflow:hidden;box-shadow:6px 6px 0 var(--clay);margin:16px 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rhead{background:linear-gradient(135deg,#ff2e8a,#ff4f6d 55%,#ff7a3d);color:#fff;padding:18px 20px;position:relative}
+.rhead small{font:700 13px Barlow,sans-serif;letter-spacing:.06em;opacity:.9}.rhead h2{color:#fff;font:400 clamp(30px,6vw,42px)/1 Graduate,"Saira Condensed",serif;margin:6px 0}.rhead h2::after{display:none}.rhead p{margin:0;font-weight:600}
+.rbody{padding:6px 20px 18px}.rbody h3{font-size:24px;border-bottom:3px solid var(--line);padding-bottom:4px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.tile{border:2px solid var(--line);border-radius:14px;padding:8px 12px;border-top:6px solid var(--clay)}.tile:nth-child(3n+2){border-top-color:var(--teal)}.tile:nth-child(3n+3){border-top-color:var(--ball)}
+.tile b{display:block;font:800 28px/1.1 "Saira Condensed",sans-serif;white-space:nowrap}.tile span{font-size:13px;color:var(--mut)}.tile em{display:block;font-style:normal;font-size:12px;font-weight:700}.up{color:var(--ok)}.down{color:var(--red)}
+.tchart{width:100%;max-width:560px;height:auto;display:block;margin-top:10px}
+.prio{counter-reset:p;list-style:none;padding:0}.prio li{counter-increment:p;position:relative;padding:10px 12px 10px 52px;margin:8px 0;border-radius:14px;background:light-dark(#fff0f7,#2b1c3c);min-height:44px}
+.prio li::before{content:counter(p);position:absolute;left:10px;top:8px;width:30px;height:30px;border-radius:50%;background:var(--ball);color:#2a1838;border:2px solid #2a1838;display:grid;place-items:center;font:800 16px "Saira Condensed",sans-serif}
+.edit{outline:1px dashed transparent;border-radius:8px}.edit:hover,.edit:focus{outline-color:var(--clay2)}
+.notes{min-height:70px;border:2px dashed var(--line);border-radius:14px;padding:10px 12px;white-space:pre-wrap}
+.rfoot{font-size:12px;color:var(--mut);padding:10px 20px;border-top:2px solid var(--line)}
+@media print{body{background:#fff}header.top,.panel:not(#p-report),#p-report>:not(.report),.tabs{display:none!important}#p-report{display:block!important;padding:0}.report{box-shadow:none;border-width:1px;margin:0}.wrap{max-width:none;padding:0}.edit{outline:none!important}.noprint{display:none!important}}
+</style>
+<section class="panel" id="p-report">
+<h2>Player report</h2>
+<p class="mut">Pick a player, bring in Blast and Rapsodo numbers, then print or save the report as a PDF for the family. Pitch Lab pitches count for the player named in step 1.</p>
+<div class="row"><select id="rpPlayer" aria-label="Player" style="flex:1 1 200px"></select><button id="rpNew">+ New player</button></div>
+<div class="row" id="rpNewRow" hidden style="margin-top:8px"><input id="rpNewName" placeholder="Player name" style="flex:1"><button class="pri" id="rpNewSave">Add</button></div>
+<details class="imp" id="rpImp"><summary>Add Blast &amp; Rapsodo data</summary>
+<h3>Blast swings</h3>
+<p class="mut">In the Blast app or Blast Connect, export Metrics (or a full team report) as CSV, then import it here. Team reports with a player column are split by player automatically.</p>
+<label class="btn">Import Blast CSV<input type="file" accept=".csv,text/csv" id="blastFile"></label><p class="mut" id="blastMsg"></p>
+<h3>Rapsodo session</h3>
+<p class="mut">Type the averages from the Rapsodo report, one line per pitch type, or import a CSV if your account offers one.</p>
+<div class="fgrid">
+<label>Test date<input type="date" id="raD"></label>
+<label>Pitch type<select id="raT"><option value="">Hitting only</option></select></label>
+<label>Velocity (mph)<input type="number" inputmode="decimal" id="raV"></label>
+<label>Total spin (rpm)<input type="number" inputmode="numeric" id="raS"></label>
+<label>Spin efficiency (%)<input type="number" inputmode="decimal" id="raE"></label>
+<label>Vertical break (in)<input type="number" inputmode="decimal" id="raVB"></label>
+<label>Horizontal break (in)<input type="number" inputmode="decimal" id="raHB"></label>
+<label>Strike %<input type="number" inputmode="decimal" id="raK"></label>
+<label>Exit velocity (mph)<input type="number" inputmode="decimal" id="raEV"></label>
+<label>Launch angle (°)<input type="number" inputmode="decimal" id="raLA"></label>
+</div>
+<div class="row" style="margin-top:8px"><button class="pri" id="raAdd">Add Rapsodo line</button><label class="btn">Import Rapsodo CSV<input type="file" accept=".csv,text/csv" id="rapFile"></label></div>
+<p class="mut" id="rapMsg"></p>
+<h3>Data for this player</h3><ul class="elist" id="rpList"></ul>
+</details>
+<div class="report" id="report"></div>
+<div class="row"><button class="pri" id="rpPrint">Print / save as PDF</button><button id="rpCopy">Copy summary text</button><button id="rpReset">Reset priorities to auto</button></div>
+<p class="mut" id="rpMsg"></p>
+</section>
 </main>
 
 <script>
@@ -283,14 +335,14 @@ const blank=()=>({hand:S?.hand||'R',name:S?.name||'',type:S?.type||'Fastball',ta
 S=blank();
 try{log=JSON.parse(localStorage.getItem('pitchlab.v1'))}catch(e){}
 try{const p=JSON.parse(localStorage.getItem('pitchlab.prefs'));if(p)Object.assign(S,p)}catch(e){}
-if(Array.isArray(log)&&log.length&&log.every(p=>p.sample)&&!log.some(p=>p.mph))log=null;
+if(Array.isArray(log)&&log.length&&log.every(p=>p.sample)&&!log.some(p=>p.d))log=null;
 if(!Array.isArray(log))log=[
-{type:'Drop',hand:'R',target:{c:1,r:3},actual:{x:1.4,y:3.6},move:'yes',mph:46.5,mphM:'timing',timing:{circle:.16,plantRel:.02},sample:1},
-{type:'Drop',hand:'R',target:{c:1,r:3},actual:{x:1.7,y:2.4},move:'no',mph:45.8,mphM:'timing',timing:{circle:.17,plantRel:.09},faults:['Release past the hip (late)'],sample:1},
-{type:'Fastball',hand:'R',target:{c:3,r:3},actual:{x:3.3,y:3.5},move:'yes',mph:48.2,mphM:'timing',timing:{circle:.15,plantRel:.03},sample:1},
-{type:'Fastball',hand:'R',target:{c:3,r:3},actual:{x:2.4,y:3.2},move:'yes',mph:47.6,mphM:'timing',timing:{circle:.15,plantRel:.05},sample:1},
-{type:'Change-up',hand:'R',target:{c:2,r:3},actual:{x:2.2,y:3.9},move:'some',mph:38.9,mphM:'timing',timing:{circle:.19,plantRel:.04},sample:1},
-{type:'Rise',hand:'R',target:{c:2,r:1},actual:{x:2.6,y:2.3},move:'no',mph:46.1,mphM:'timing',timing:{circle:.16,plantRel:.01},faults:['Leaning forward at release'],sample:1}];
+{type:'Drop',hand:'R',target:{c:1,r:3},actual:{x:1.4,y:3.6},move:'yes',mph:46.5,mphM:'timing',timing:{circle:.16,plantRel:.02},sample:1,name:'Sample Player',d:'2026-10-04'},
+{type:'Drop',hand:'R',target:{c:1,r:3},actual:{x:1.7,y:2.4},move:'no',mph:45.8,mphM:'timing',timing:{circle:.17,plantRel:.09},faults:['Release past the hip (late)'],sample:1,name:'Sample Player',d:'2026-10-04'},
+{type:'Fastball',hand:'R',target:{c:3,r:3},actual:{x:3.3,y:3.5},move:'yes',mph:48.2,mphM:'timing',timing:{circle:.15,plantRel:.03},sample:1,name:'Sample Player',d:'2026-11-01'},
+{type:'Fastball',hand:'R',target:{c:3,r:3},actual:{x:2.4,y:3.2},move:'yes',mph:47.6,mphM:'timing',timing:{circle:.15,plantRel:.05},faults:['Release past the hip (late)'],sample:1,name:'Sample Player',d:'2026-11-01'},
+{type:'Change-up',hand:'R',target:{c:2,r:3},actual:{x:2.4,y:4.15},move:'some',mph:38.9,mphM:'timing',timing:{circle:.19,plantRel:.04},sample:1,name:'Sample Player',d:'2026-11-29'},
+{type:'Rise',hand:'R',target:{c:2,r:1},actual:{x:2.6,y:2.3},move:'no',mph:46.1,mphM:'timing',timing:{circle:.16,plantRel:.01},faults:['Leaning forward at release'],sample:1,name:'Sample Player',d:'2026-11-29'}];
 const save=()=>{try{localStorage.setItem('pitchlab.v1',JSON.stringify(log));localStorage.setItem('pitchlab.prefs',JSON.stringify({hand:S.hand,name:S.name,type:S.type,target:S.target}))}catch(e){}};
 
 /* ---------- navigation ---------- */
@@ -299,6 +351,7 @@ if(n==='film')$('#filmGoal').textContent='Goal: '+goalText();
 if(n==='break')sizeOv();
 if(n==='result')renderResult();
 if(n==='session')renderSession();
+if(n==='report')renderReport();
 window.scrollTo(0,0)}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
 
@@ -428,7 +481,7 @@ const lab={hit:'On target',close:'Close',miss:'Missed spot'}[g.v],goalMet=g.v===
 $('#verdictBox').innerHTML=(S.autoLoc?'<p class="mut">Location auto-detected from the ball track — tap the zone to correct it.</p>':'')+`<div class="verdict v-${g.v}"><b>${lab}</b>${(()=>{const se=speedEst();return se?`<span style="font:800 22px 'Saira Condensed',sans-serif">${se.mph.toFixed(1)} mph</span><br>`:''})()}${Math.round(g.inches)} in from the spot · ${g.strike?'strike':'ball'}${S.move?' · movement: '+S.move:''}<br><strong>${goalMet?'Goal achieved ✓':'Goal not achieved'}</strong></div><ul class="cues">${cues(S,g).map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`}
 function thumb(){try{if(!vid.videoWidth)return null;const c=document.createElement('canvas'),w=160;c.width=w;c.height=Math.round(w*vid.videoHeight/vid.videoWidth);c.getContext('2d').drawImage(vid,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}catch(e){return null}}
 $('#savePitch').onclick=async()=>{if(!S.actual)return;if(vid.duration&&S.marks.release!=null)await seek(S.marks.release);
-const d=new Date();log.push({type:S.type,hand:S.hand,name:S.name,target:{...S.target},actual:{...S.actual},move:S.move,faults:[...S.faults],angles:S.angles.map(a=>({label:a.label,deg:a.deg})),...(()=>{const se=speedEst();return se?{mph:+se.mph.toFixed(1),mphM:se.method}:{}})(),timing:timing(),m:ANA.metrics?{...ANA.metrics}:null,view:P.view,notes:S.notes,img:thumb(),date:d.toLocaleDateString()+' '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})});
+const d=new Date();log.push({d:locDate(d),type:S.type,hand:S.hand,name:S.name,target:{...S.target},actual:{...S.actual},move:S.move,faults:[...S.faults],angles:S.angles.map(a=>({label:a.label,deg:a.deg})),...(()=>{const se=speedEst();return se?{mph:+se.mph.toFixed(1),mphM:se.method}:{}})(),timing:timing(),m:ANA.metrics?{...ANA.metrics}:null,view:P.view,notes:S.notes,img:thumb(),date:d.toLocaleDateString()+' '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})});
 save();$('#savePitch').disabled=true;$('#savePitch').textContent='Saved ✓';$('#after').hidden=false};
 function resetPitch(){const keep={hand:S.hand,name:S.name,type:S.type,target:S.target};S=Object.assign(blank(),keep);$$('#faults button').forEach(b=>b.classList.remove('on'));$('#savePitch').textContent='Save pitch';$('#after').hidden=true;
 if(url){URL.revokeObjectURL(url);url=null}vid.removeAttribute('src');vid.load();$('#vidArea').hidden=true;$('#noVid').hidden=false;motion=null;resetAnalysis();$('#rec').value='';$('#pick').value='';paintMarks();paintAngles()}
@@ -593,6 +646,94 @@ P.ballColor=hsv(rr/k,gg/k,bb/k);saveP();tapMode=null;$('#ballCal').classList.rem
 else if(tapMode==='zone'){zoneTaps.push([x,y]);if(zoneTaps.length===2){const[a,b]=zoneTaps;P.zone=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];saveP();tapMode=null;$('#zoneCal').classList.remove('on');
 $('#astatus').textContent='Strike zone saved for this camera spot.';if(ANA.frames)finishAnalysis(false)}else $('#astatus').textContent='Now tap the BOTTOM-RIGHT corner.'}drawOv()}
 ['showSk','showBall','showWr'].forEach(id=>$('#'+id).onchange=drawOv);
+
+/* ---------- player profiles, imports and report ---------- */
+function locDate(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+let PL={};try{PL=JSON.parse(localStorage.getItem('pitchlab.players'))||{}}catch(e){}
+if(!Object.keys(PL).length)PL={'Sample Player':{sample:1,blast:[
+{d:'2026-10-04',bat:48.1,attack:6,rot:9.8,plane:58,hand:18.2},{d:'2026-10-04',bat:49.0,attack:14,rot:10.4,plane:61,hand:18.6},{d:'2026-10-04',bat:47.2,attack:2,rot:9.1,plane:55,hand:17.9},
+{d:'2026-11-01',bat:50.3,attack:9,rot:11.2,plane:64,hand:19.0},{d:'2026-11-01',bat:51.1,attack:11,rot:11.8,plane:66,hand:19.4},{d:'2026-11-01',bat:49.8,attack:7,rot:10.9,plane:62,hand:18.8},
+{d:'2026-11-29',bat:52.4,attack:10,rot:12.5,plane:69,hand:19.9},{d:'2026-11-29',bat:53.0,attack:8,rot:12.9,plane:71,hand:20.3},{d:'2026-11-29',bat:51.8,attack:12,rot:12.1,plane:67,hand:19.6}],
+rap:[{d:'2026-10-04',type:'Fastball',velo:47.5,spin:1080,eff:82,vb:-3.1,hb:4.2,strike:52},{d:'2026-10-04',type:'Change-up',velo:43.0,spin:640,eff:55,vb:-6.0,hb:2.1,strike:45},
+{d:'2026-11-29',type:'Fastball',velo:48.6,spin:1150,eff:85,vb:-2.7,hb:4.5,strike:61},{d:'2026-11-29',type:'Change-up',velo:39.8,spin:610,eff:52,vb:-6.8,hb:1.8,strike:55},{d:'2026-11-29',type:'',ev:58.5,la:14}],notes:'',retest:'',prio:null}};
+const savePL=()=>{try{localStorage.setItem('pitchlab.players',JSON.stringify(PL))}catch(e){}};
+let rpCur=null;
+const pget=n=>PL[n]??=({blast:[],rap:[],notes:'',retest:'',prio:null});
+function playerNames(){return [...new Set([...Object.keys(PL),...log.map(p=>p.name).filter(Boolean)])].sort((a,b)=>a==='Sample Player'?1:b==='Sample Player'?-1:a.localeCompare(b))}
+function fillPlayers(){const ns=playerNames();if(!rpCur||!ns.includes(rpCur))rpCur=(S.name&&ns.includes(S.name))?S.name:ns[0]||null;$('#rpPlayer').innerHTML=ns.length?ns.map(n=>`<option${n===rpCur?' selected':''}>${esc(n)}</option>`).join(''):'<option value="">No players yet</option>'}
+$('#rpPlayer').onchange=e=>{rpCur=e.target.value;renderReport()};
+$('#rpNew').onclick=()=>{$('#rpNewRow').hidden=false;$('#rpNewName').focus()};
+$('#rpNewSave').onclick=()=>{const n=$('#rpNewName').value.trim();if(!n)return;pget(n);savePL();rpCur=n;$('#rpNewName').value='';$('#rpNewRow').hidden=true;fillPlayers();renderReport()};
+$('#raT').innerHTML+=TYPES.map(t=>`<option>${t[0]}</option>`).join('');$('#raT').value='Fastball';$('#raD').value=locDate();
+
+/* CSV parsing + column matching */
+function parseCSV(t){const rows=[];let row=[],f='',q=false;t=t.replace(/^﻿/,'');for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}if(f!==''||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()!==''))}
+function toISO(v){if(!v)return null;const s=String(v).trim(),m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];const m2=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(m2){const y=m2[3].length===2?'20'+m2[3]:m2[3];return y+'-'+m2[1].padStart(2,'0')+'-'+m2[2].padStart(2,'0')}const t=Date.parse(s);return isNaN(t)?null:locDate(new Date(t))}
+const num=v=>{const x=parseFloat(String(v??'').replace(/[^0-9.\-]/g,''));return isFinite(x)?x:null};
+function mapCols(head,map){const out={};for(const[k,re]of Object.entries(map)){const i=head.findIndex((h,j)=>re.test(h)&&!Object.values(out).includes(j)&&!(map.__not&&map.__not[k]&&map.__not[k].test(h)));if(i>=0)out[k]=i}return out}
+function readTable(text,needle){const rows=parseCSV(text);const hi=rows.findIndex(r=>r.some(c=>needle.test(c)));if(hi<0)return null;return{head:rows[hi].map(h=>h.trim()),rows:rows.slice(hi+1)}}
+const BLAST={date:/^date|date\b|time/i,name:/^(player|name|athlete|player name|full name)$/i,bat:/^bat speed/i,attack:/attack angle/i,rot:/rotational acc/i,plane:/on.?plane eff/i,hand:/peak hand speed|hand speed/i,ttc:/time to contact/i,power:/^power/i,vba:/vertical bat angle/i,ec:/early connection/i,cai:/connection at impact/i};
+$('#blastFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const tb=readTable(await f.text(),/bat speed/i);e.target.value='';if(!tb){$('#blastMsg').textContent='No “Bat Speed” column found — is this a Blast metrics export?';return}
+const c=mapCols(tb.head,BLAST);let n=0;const who=new Set();for(const r of tb.rows){const bat=num(r[c.bat]);if(bat==null)continue;const nm=(c.name!=null&&r[c.name]&&r[c.name].trim())||rpCur;if(!nm)continue;const o={d:toISO(r[c.date])||locDate()};for(const k of['bat','attack','rot','plane','hand','ttc','power','vba','ec','cai'])if(c[k]!=null){const v=num(r[c[k]]);if(v!=null)o[k]=v}pget(nm).blast.push(o);who.add(nm);n++}
+savePL();if(who.size===1)rpCur=[...who][0];fillPlayers();renderReport();$('#blastMsg').textContent=n?`Imported ${n} swings for ${[...who].join(', ')}.`:'No swings found in that file.'};
+const RAP={date:/date|time/i,name:/^(player|name|athlete|player name|pitcher|batter)$/i,type:/pitch type|type/i,velo:/velocity|speed|velo/i,spin:/total spin|spin rate|^spin$/i,eff:/spin eff/i,vb:/vertical break|^vb|ivb|vert/i,hb:/horizontal break|^hb|horz/i,strike:/strike/i,ev:/exit vel/i,la:/launch angle/i,__not:{velo:/exit|bat/i}};
+$('#rapFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const tb=readTable(await f.text(),/velocity|speed|exit vel/i);e.target.value='';if(!tb){$('#rapMsg').textContent='No velocity or exit velocity column found.';return}
+const c=mapCols(tb.head,RAP);let n=0;const who=new Set();for(const r of tb.rows){const o={d:toISO(r[c.date])||locDate(),type:c.type!=null?normType(r[c.type]):''};for(const k of['velo','spin','eff','vb','hb','strike','ev','la'])if(c[k]!=null){const v=num(r[c[k]]);if(v!=null)o[k]=v}if(o.velo==null&&o.ev==null)continue;if(o.strike!=null&&o.strike<=1&&String(r[c.strike]).match(/^\s*(0|1)(\.0+)?\s*$/))o.strike*=100;const nm=(c.name!=null&&r[c.name]&&r[c.name].trim())||rpCur;if(!nm)continue;pget(nm).rap.push(o);who.add(nm);n++}
+savePL();if(who.size===1)rpCur=[...who][0];fillPlayers();renderReport();$('#rapMsg').textContent=n?`Imported ${n} rows for ${[...who].join(', ')}.`:'No rows found in that file.'};
+function normType(v){const s=String(v||'').toLowerCase();if(!s)return'';if(/change/.test(s))return'Change-up';if(/drop.*curve|curve.*drop/.test(s))return'Drop-curve';if(/rise.*curve|curve.*rise/.test(s))return'Rise-curve';if(/drop/.test(s))return'Drop';if(/rise/.test(s))return'Rise';if(/screw/.test(s))return'Screw';if(/curve/.test(s))return'Curve';if(/fast/.test(s))return'Fastball';return String(v).trim()}
+$('#raAdd').onclick=()=>{if(!rpCur){$('#rapMsg').textContent='Add a player first.';return}const g=id=>num($(id).value),o={d:$('#raD').value||locDate(),type:$('#raT').value,velo:g('#raV'),spin:g('#raS'),eff:g('#raE'),vb:g('#raVB'),hb:g('#raHB'),strike:g('#raK'),ev:g('#raEV'),la:g('#raLA')};
+Object.keys(o).forEach(k=>o[k]==null&&delete o[k]);if(o.velo==null&&o.ev==null){$('#rapMsg').textContent='Enter at least a velocity or exit velocity.';return}pget(rpCur).rap.push(o);savePL();['#raV','#raS','#raE','#raVB','#raHB','#raK','#raEV','#raLA'].forEach(i=>$(i).value='');$('#rapMsg').textContent='Added.';renderReport()};
+$('#rpList').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b||!rpCur)return;const[src,d]=b.dataset.del.split('|'),P=pget(rpCur);P[src]=P[src].filter(x=>x.d!==d);savePL();renderReport()});
+
+/* report */
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,mx=a=>a.length?Math.max(...a):null,sd=a=>{const m=avg(a);return a.length>1?Math.sqrt(avg(a.map(x=>(x-m)**2))):null};
+const vals=(arr,k)=>arr.map(x=>x[k]).filter(v=>v!=null&&isFinite(v));
+const fmtD=d=>{const[y,m,dd]=d.split('-');return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]+' '+(+dd)};
+function trend(series,unit,title){const all=series.flatMap(s=>s.pts);if(all.length<2)return'';const xs=[...new Set(all.map(p=>p.x))].sort(),ys=all.map(p=>p.y);let lo=Math.min(...ys),hi=Math.max(...ys);const pad=Math.max(1,(hi-lo)*.25);lo=Math.floor(lo-pad);hi=Math.ceil(hi+pad);if(unit==='%'){lo=Math.max(0,lo);hi=Math.min(100,hi)}
+const W=360,H=170,L=32,Rr=W-10,T=34,B=H-24,X=x=>xs.length<2?(L+Rr)/2:L+xs.indexOf(x)/(xs.length-1)*(Rr-L),Y=y=>B-(y-lo)/(hi-lo||1)*(B-T);
+let g=`<text x="0" y="16" font-size="13" font-weight="700" fill="var(--ink)">${esc(title)}</text>`;for(let i=0;i<=2;i++){const v=lo+(hi-lo)*i/2;g+=`<line x1="${L}" x2="${Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" font-size="10.5" text-anchor="end" fill="var(--mut)">${Math.round(v)}</text>`}
+xs.forEach(x=>g+=`<text x="${X(x)}" y="${H-6}" font-size="10.5" text-anchor="${x===xs[0]&&xs.length>1?'start':x===xs.at(-1)&&xs.length>1?'end':'middle'}" fill="var(--mut)">${fmtD(x)}</text>`);
+series.forEach((s,si)=>{const pts=s.pts.slice().sort((a,b)=>a.x<b.x?-1:1);if(!pts.length)return;g+=`<polyline points="${pts.map(p=>X(p.x)+','+Y(p.y)).join(' ')}" fill="none" stroke="${s.c}" stroke-width="2.5"/>`+pts.map(p=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="4" fill="${s.c}" stroke="var(--card)" stroke-width="2"><title>${esc(s.n)} ${fmtD(p.x)}: ${p.y.toFixed(1)} ${unit}</title></circle>`).join('');const l=pts.at(-1);g+=`<text x="${Math.min(X(l.x)+8,Rr-4)}" y="${Y(l.y)-10}" font-size="11" font-weight="700" text-anchor="${X(l.x)>Rr-90?'end':'start'}" fill="${s.c}">${l.y.toFixed(1)}${unit==='%'?'%':''} ${esc(s.n)}</text>`});
+return `<svg class="tchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${g}</svg>`}
+const byDate=(arr,k)=>{const m={};arr.forEach(x=>{const v=x[k];if(v!=null&&isFinite(v))(m[x.d]??=[]).push(v)});return Object.entries(m).map(([x,v])=>({x,y:avg(v)}))};
+const delta=pts=>{if(pts.length<2)return null;const s=pts.slice().sort((a,b)=>a.x<b.x?-1:1);return s.at(-1).y-s[0].y};
+const tile=(v,u,lab,dp=1,dl=null,good=1)=>v==null?'':`<div class="tile"><b>${(+v).toFixed(dp)}${u}</b><span>${lab}</span>${dl!=null&&Math.abs(dl)>=0.05?`<em class="${dl*good>0?'up':'down'}">${dl>0?'▲':'▼'} ${Math.abs(dl).toFixed(dp)}${u==='%'?' pts':u} since first test</em>`:''}</div>`;
+function autoPrio(P,pitches,G){const out=[],strengths=[];const pl=pitches.filter(x=>x.g);
+if(pl.length>=4){const hit=pl.filter(x=>x.g.v==='hit').length/pl.length*100,ah=avg(pl.map(x=>x.g.high)),aa=avg(pl.map(x=>x.g.arm));if(hit<50){const dir=[];if(Math.abs(ah*IN)>=1.5)dir.push(Math.round(Math.abs(ah*IN))+' in '+(ah>0?'high':'low'));if(Math.abs(aa*IN)>=1.5)dir.push(Math.round(Math.abs(aa*IN))+' in to the '+(aa>0?'arm side':'glove side'));out.push(`Location: ${Math.round(hit)}% of pitches hit the called spot${dir.length?', and misses average '+dir.join(' and '):''}. ${ah>0.3?'High misses usually point to a late release or leaning back.':ah<-0.3?'Low misses usually point to an early release or lunging forward.':aa>0.3?'Arm-side misses often come from hips opening early.':aa<-0.3?'Glove-side misses often come from a closed stride.':'Work on repeating one release point.'}`)}else strengths.push(`Location: ${Math.round(hit)}% on the called spot`)}
+const fc={};pitches.forEach(x=>(x.p.faults||[]).forEach(f=>fc[f]=(fc[f]||0)+1));const top=Object.entries(fc).sort((a,b)=>b[1]-a[1])[0];if(top&&top[1]>=2)out.push(`Mechanics: “${top[0]}” showed up on ${top[1]} of ${pitches.length} pitches. Clean this up first, since it feeds the misses above.`);
+const sp=t=>{const r=vals(P.rap.filter(x=>x.type===t),'velo');const l=pitches.filter(x=>x.p.type===t&&x.p.mph).map(x=>x.p.mph);return avg(r.length?r:l)};const fb=sp('Fastball'),ch=sp('Change-up');if(fb&&ch){const gp=(fb-ch)/fb*100;if(gp<15)out.push(`Change-up: only ${gp.toFixed(0)}% slower than the fastball (${ch.toFixed(1)} vs ${fb.toFixed(1)} mph). Widen the speed gap with grip and release while keeping the same arm speed.`);else strengths.push(`Change-up gap of ${gp.toFixed(0)}%`)}
+const spd=byDate(P.rap.filter(x=>x.type==='Fastball'),'velo'),dv=delta(spd.length>1?spd:byDate(pitches.map(x=>({d:x.p.d,mph:x.p.mph})).filter(x=>x.d),'mph'));if(dv!=null){if(dv<-1)out.push(`Speed: down ${Math.abs(dv).toFixed(1)} mph since the first test. Check workload, rest and arm care before adding more volume.`);else if(dv>1)strengths.push(`Speed up ${dv.toFixed(1)} mph`)}
+const aa2=sd(vals(P.blast,'attack'));if(aa2!=null&&aa2>5)out.push(`Swing consistency: attack angle varies about ±${aa2.toFixed(0)}° from swing to swing. Tee work with a fixed contact point is a good way to tighten it.`);
+const bs=delta(byDate(P.blast,'bat'));if(bs!=null){if(bs<-1)out.push(`Bat speed: down ${Math.abs(bs).toFixed(1)} mph since the first test. Check fatigue and bat size.`);else if(bs>1)strengths.push(`Bat speed up ${bs.toFixed(1)} mph`)}
+const pe=delta(byDate(P.blast,'plane'));if(pe!=null&&pe>2)strengths.push(`On-plane efficiency up ${pe.toFixed(0)} points`);
+if(out.length<3&&strengths.length)out.push('Keep building on: '+strengths.join(', ')+'.');
+return{prio:out.slice(0,3),strengths}}
+function renderReport(){fillPlayers();const box=$('#report');if(!rpCur){box.innerHTML='<div class="rbody"><p class="mut">Add a player to start a report.</p></div>';$('#rpList').innerHTML='';return}
+const P=pget(rpCur),pitches=log.filter(p=>p.name===rpCur).map(p=>({p,g:grade(p)})),dates=[...new Set([...P.blast.map(x=>x.d),...P.rap.map(x=>x.d),...pitches.map(x=>x.p.d).filter(Boolean)])].sort();
+const ents={};P.blast.forEach(x=>{const k='blast|'+x.d;ents[k]=(ents[k]||0)+1});P.rap.forEach(x=>{const k='rap|'+x.d;ents[k]=(ents[k]||0)+1});
+$('#rpList').innerHTML=Object.keys(ents).length?Object.entries(ents).sort().map(([k,n])=>{const[s,d]=k.split('|');return`<li><span>${s==='blast'?'Blast':'Rapsodo'} · ${fmtD(d)} ${d.slice(0,4)} · ${n} ${s==='blast'?'swing':'line'}${n>1?'s':''}</span><button data-del="${esc(k)}" aria-label="Delete">✕</button></li>`}).join(''):'<li class="mut">No Blast or Rapsodo data yet.</li>';
+const pl=pitches.filter(x=>x.g),hitPct=pl.length?pl.filter(x=>x.g.v==='hit').length/pl.length*100:null,strPct=pl.length?pl.filter(x=>x.g.strike).length/pl.length*100:null;
+const fbR=P.rap.filter(x=>x.type==='Fastball'),plM=pitches.filter(x=>x.p.mph&&x.p.type==='Fastball').map(x=>x.p.mph),fbV=vals(fbR,'velo');
+const spdR=byDate(fbR,'velo'),spdP=byDate(pitches.filter(x=>x.p.type==='Fastball').map(x=>({d:x.p.d,mph:x.p.mph})).filter(x=>x.d),'mph');
+const accD=Object.entries(pl.reduce((m,x)=>{if(x.p.d)(m[x.p.d]??=[]).push(x.g.v==='hit'?100:0);return m},{})).map(([x,v])=>({x,y:avg(v)}));
+const rapK=byDate(P.rap.filter(x=>x.type),'strike');
+const ap=autoPrio(P,pitches);const prio=P.prio||ap.prio;
+let pitchHTML='';if(pitches.length||P.rap.some(x=>x.velo!=null)){pitchHTML=`<h3>Pitching</h3><div class="tiles">${tile(fbV.length?mx(fbV):mx(plM),' mph','Top fastball',1)}${tile(fbV.length?avg(fbV):avg(plM),' mph','Avg fastball',1,delta(spdR.length>1?spdR:spdP))}${tile(hitPct,'%','Hit the called spot',0,delta(accD))}${tile(strPct!=null?strPct:avg(vals(P.rap,'strike')),'%','Strikes',0,delta(rapK))}${tile(avg(vals(fbR,'spin')),'','Fastball spin (rpm)',0)}${tile(avg(vals(fbR,'eff')),'%','Spin efficiency',0)}</div>
+${trend([{n:'Rapsodo',c:'#ff2e8a',pts:spdR},{n:'Pitch Lab',c:'#00c2b2',pts:spdP}].filter(s=>s.pts.length),'mph','Fastball speed by test (mph)')}${trend([{n:'on spot',c:'#8b5cf6',pts:accD}].filter(s=>s.pts.length),'%','Location accuracy by test (%)')}`}
+let hitHTML='';if(P.blast.length||P.rap.some(x=>x.ev!=null)){const b=P.blast;hitHTML=`<h3>Hitting</h3><div class="tiles">${tile(avg(vals(b,'bat')),' mph','Avg bat speed',1,delta(byDate(b,'bat')))}${tile(mx(vals(b,'bat')),' mph','Top bat speed',1)}${tile(avg(vals(b,'attack')),'°','Attack angle',0)}${tile(avg(vals(b,'rot')),' g','Rotational accel.',1,delta(byDate(b,'rot')))}${tile(avg(vals(b,'plane')),'%','On-plane efficiency',0,delta(byDate(b,'plane')))}${tile(avg(vals(P.rap,'ev')),' mph','Exit velocity',1)}</div>
+${trend([{n:'bat speed',c:'#ff2e8a',pts:byDate(b,'bat')},{n:'exit velo',c:'#ff9a1f',pts:byDate(P.rap,'ev')}].filter(s=>s.pts.length),'mph','Bat and exit speed by test (mph)')}`}
+const range=dates.length?`${fmtD(dates[0])}${dates.length>1?' – '+fmtD(dates.at(-1)):''} ${dates.at(-1).slice(0,4)}`:'No tests yet';
+box.innerHTML=`<div class="rhead"><small>PITCH LAB PERFORMANCE · PLAYER REPORT</small><h2>${esc(rpCur)}</h2><p>${dates.length} test date${dates.length===1?'':'s'} · ${range} · ${pitches.length} pitches, ${P.blast.length} swings logged</p></div>
+<div class="rbody">${P.sample?'<p class="mut noprint">Sample player with made-up numbers, so you can see a finished report.</p>':''}<h3>Top priorities</h3>${prio.length?`<ol class="prio">${prio.map((t,i)=>`<li class="edit" contenteditable="true" data-pi="${i}">${esc(t)}</li>`).join('')}</ol>`:'<p class="mut">Log a few pitches or import data to get suggested priorities.</p>'}
+<p class="mut noprint">Suggested from the data — tap any priority to edit it.</p>${ap.strengths.length&&!prio.some(t=>t.startsWith('Keep building on'))?`<p><b>Strengths:</b> ${esc(ap.strengths.join(' · '))}</p>`:''}
+${pitchHTML}${hitHTML}<h3>Coach notes and drills</h3><div class="notes edit" contenteditable="true" id="rpNotes" data-ph="Drills, cues and goals for the next month…">${esc(P.notes||'')}</div>
+<p style="margin-top:12px"><b>Next re-test:</b> <input type="date" id="rpRetest" value="${esc(P.retest||'')}" style="min-height:36px"></p></div>
+<div class="rfoot">Data: Pitch Lab (video, location, speed estimate)${P.blast.length?', Blast Motion (swing)':''}${P.rap.length?', Rapsodo (ball flight)':''} · Pitch Lab speeds are camera estimates · Generated ${fmtD(locDate())} ${locDate().slice(0,4)}</div>`;
+box.querySelectorAll('[data-pi]').forEach(li=>li.addEventListener('blur',()=>{P.prio=[...box.querySelectorAll('[data-pi]')].map(x=>x.textContent.trim()).filter(Boolean);savePL()}));
+$('#rpNotes').addEventListener('blur',e=>{P.notes=e.target.innerText.trim();savePL()});$('#rpRetest').onchange=e=>{P.retest=e.target.value;savePL()}}
+$('#rpPrint').onclick=()=>{try{window.print()}catch(e){$('#rpMsg').textContent='Printing is blocked here — open the app from its own site to print.'}};
+$('#rpReset').onclick=()=>{if(!rpCur)return;pget(rpCur).prio=null;savePL();renderReport()};
+$('#rpCopy').onclick=async()=>{const t=$('#report').innerText.replace(/\n{3,}/g,'\n\n');try{await navigator.clipboard.writeText(t);$('#rpMsg').textContent='Report text copied.'}catch(e){$('#rpMsg').textContent='Copy was blocked by the browser.'}};
 
 /* ---------- live camera (works when the app runs on its own site) ---------- */
 let stream=null,recd=null,chunks=[],recTimer=null;

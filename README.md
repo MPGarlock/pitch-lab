@@ -6,6 +6,7 @@ A phone-first softball pitching analyzer. Call the pitch type and target, film i
 - **Ball tracking**: ball path overlay, late break, auto location from behind-catcher view
 - **Pitch speed**: release→glove timing and ball-tracking estimates, or a radar reading
 - **Session trends**: accuracy, miss tendency, speed trend, change-up gap, timing vs. accuracy
+- **Player reports**: import Blast CSV exports and Rapsodo numbers, auto-suggested top-3 priorities, trend charts, coach notes, print/save as PDF
 - Live in-app camera, phone-camera / slo-mo upload, works offline once loaded
 
 Everything runs in the browser — no server, no uploads. Pitch logs stay on the device (use **Download CSV** to back up).
